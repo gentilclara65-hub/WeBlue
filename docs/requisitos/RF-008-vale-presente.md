@@ -40,7 +40,7 @@
   - Regra do vale automático: `src/backend/app/services/vales.py` (chamada pelo checkout em `src/backend/app/routers/pedidos.py`)
   - Backend: `src/backend/app/routers/vales_presente.py`, `src/backend/app/schemas/vale_presente.py`, `src/backend/app/models/vale_presente.py`
   - Frontend: `src/frontend/vale-compras.html`, `src/frontend/js/vale-compras.js`, `src/frontend/css/vale-compras.css`, `src/frontend/js/checkout.js` (mensagem com o código do vale)
-  - Banco: `database/rf-008-vale-presente-ddl.sql` e migração `006_vales_endereco.py`
+  - Banco: `database/rf-008-vale-presente-ddl.sql` e migrações `006_vales_endereco.py` e `007_pedido_vale.py`
   - API: `docs/api/swagger.json` (tag **RF-008 Vale-Presente** e resposta do checkout)
   - Testes: `src/backend/tests/test_rf006_rf007_rf008.py`
 
@@ -60,7 +60,7 @@ Em ambos os casos o vale aparece em **Meus vales-presente**, com código, valor,
 
 Quando o cliente cancela um pedido ainda não enviado (RF-006), o vale gerado por esse pedido é cancelado junto. Se o cliente já usou parte desse vale, o pedido não pode mais ser cancelado.
 
-**Limite desta versão:** o vale é gerado, listado e controlado (saldo, validade, status), mas o checkout ainda não aceita o código do vale como forma de pagamento. O abatimento do saldo em uma compra futura fica como evolução; hoje o saldo só muda por atualização direta no banco, que é como os testes simulam o uso parcial.
+**Usando o vale como pagamento.** No checkout o cliente pode informar o código do vale (campo opcional **Vale-presente**). O sistema confere se o código existe, se o vale está `ATIVO` e dentro da validade e abate o saldo do total da compra, já com o cupom: se o saldo cobre tudo, o pedido sai com total R$ 0,00; se não cobre, o vale fica `USADO` (saldo zero) e a diferença é paga em PIX ou cartão. O vale é consumido na mesma transação do pedido, com o registro bloqueado, então dois pedidos simultâneos não usam o mesmo saldo e um pedido recusado não gasta o vale. Código inexistente, esgotado ou expirado responde 400 sem criar pedido nem mexer no estoque. Ao cancelar um pedido pago com vale, o saldo volta ao vale (e ele volta a `ATIVO` se ainda estiver na validade). O valor que conta para ganhar um novo vale (acima de R$ 299,90) é o que o cliente efetivamente paga depois de cupom e vale, para que um vale não gere outro vale. Quem tem o código pode usá-lo (o vale funciona como presente); por isso o código é aleatório (32^8 combinações) e não é exibido em mais nenhum lugar além das telas do próprio cliente.
 
 ### 2.2 Benefícios para o negócio
 

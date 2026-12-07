@@ -25,6 +25,7 @@ const resultadoParcelamento = document.getElementById("resultadoParcelamento");
 
 const clienteCheckout = document.getElementById("clienteCheckout");
 const campoEndereco = document.getElementById("endereco");
+const campoVale = document.getElementById("codigoVale");
 
 const botaoConfirmar = formCheckout?.querySelector("button[type='submit']");
 
@@ -689,6 +690,7 @@ if (formCheckout) {
                 metodo_pagamento: metodo,
                 quantidade_parcelas: parcelas,
                 cupom_codigo: codigoCupom || null,
+                vale_codigo: campoVale?.value.trim() || null,
                 itens: carrinho.map(item => ({
                     produto_id: Number(item.id),
                     quantidade: Number(item.quantidade || 1)
@@ -733,6 +735,14 @@ if (formCheckout) {
 
             let mensagemSucesso =
                 `Compra realizada com sucesso!\nPedido nº ${pedido.id}`;
+
+            if (pedido.vale_codigo) {
+                mensagemSucesso +=
+                    `\nVale ${pedido.vale_codigo} usado: ` +
+                    `${formatarPreco(pedido.valor_vale)}`;
+                mensagemSucesso +=
+                    `\nValor a pagar: ${formatarPreco(pedido.valor_total)}`;
+            }
 
             if (pedido.metodo_pagamento === "CARTAO") {
                 mensagemSucesso +=

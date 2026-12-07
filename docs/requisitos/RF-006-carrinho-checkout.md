@@ -264,7 +264,7 @@ Arquitetura em camadas no estilo **MVC adaptado a API**: *Model* (SQLAlchemy em 
 - **ADR-003 — Preços e totais calculados no servidor.** O navegador envia apenas `produto_id` e `quantidade`; isso elimina a manipulação de preço pelo cliente.
 - **ADR-004 — Cancelamento com exclusão física e devolução de estoque.** O guia exige que o registro suma da lista e do banco; a devolução de estoque na mesma transação mantém o saldo correto.
 - **ADR-005 — Deploy na Vercel com `index.py`.** A mesma aplicação FastAPI serve a API e as páginas estáticas, sem CORS entre domínios e com HTTPS automático.
-- **ADR-006 — Migrações com Alembic.** O esquema evolui por revisões versionadas (001 a 006), aplicadas antes do deploy.
+- **ADR-006 — Migrações com Alembic.** O esquema evolui por revisões versionadas (001 a 007), aplicadas antes do deploy.
 
 ---
 

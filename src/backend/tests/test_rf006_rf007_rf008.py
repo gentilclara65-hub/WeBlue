@@ -505,3 +505,130 @@ def test_rf008_pedido_com_vale_ja_usado_nao_pode_ser_cancelado(db, api):
 
     assert resposta.status_code == 400
     assert db.query(ValePresente).count() == 1
+
+
+# ============================================================
+# RF-008 — VALE USADO COMO PAGAMENTO
+# ============================================================
+def comprar_com_vale(api, headers, codigo, quantidade=1):
+    return api.post(
+        "/api/pedidos/checkout",
+        headers=headers,
+        json={
+            "endereco": "Rua das Flores, 10 - Brasília/DF",
+            "metodo_pagamento": "PIX",
+            "vale_codigo": codigo,
+            "itens": [{"produto_id": 101, "quantidade": quantidade}],
+        },
+    )
+
+
+def vale_de_400(db, api, headers):
+    """Faz uma compra de R$ 400,00 e devolve o código do vale gerado."""
+    resposta = comprar(api, headers, quantidade=1)
+    assert resposta.status_code == 201
+    return resposta.json()["pedido"]["vale_gerado"]["codigo"]
+
+
+def test_rf008_vale_paga_a_compra_inteira_quando_o_saldo_cobre(db, api):
+    headers = criar_cliente(db)
+    criar_produto(db, estoque=10, preco="400.00")
+    codigo = vale_de_400(db, api, headers)
+    produto = db.get(Produto, 101)
+    produto.preco = Decimal("100.00")
+    db.commit()
+
+    resposta = comprar_com_vale(api, headers, codigo)
+
+    assert resposta.status_code == 201
+    pedido = resposta.json()["pedido"]
+    assert pedido["vale_codigo"] == codigo
+    assert Decimal(pedido["valor_vale"]) == Decimal("100.00")
+    assert Decimal(pedido["valor_total"]) == Decimal("0.00")
+    assert pedido["vale_gerado"] is None
+
+    vale = db.query(ValePresente).filter_by(codigo=codigo).one()
+    assert Decimal(str(vale.saldo)) == Decimal("49.90")
+    assert vale.status == "ATIVO"
+
+
+def test_rf008_vale_cobre_so_uma_parte_e_fica_usado(db, api):
+    headers = criar_cliente(db)
+    criar_produto(db, estoque=10, preco="400.00")
+    codigo = vale_de_400(db, api, headers)
+    db.get(Produto, 101).preco = Decimal("200.00")
+    db.commit()
+
+    resposta = comprar_com_vale(api, headers, codigo)
+
+    pedido = resposta.json()["pedido"]
+    assert Decimal(pedido["valor_vale"]) == Decimal("149.90")
+    assert Decimal(pedido["valor_total"]) == Decimal("50.10")
+    vale = db.query(ValePresente).filter_by(codigo=codigo).one()
+    assert Decimal(str(vale.saldo)) == Decimal("0.00")
+    assert vale.status == "USADO"
+
+    # Vale esgotado não pode ser usado de novo e não cria pedido.
+    estoque = db.get(Produto, 101).estoque
+    de_novo = comprar_com_vale(api, headers, codigo)
+    assert de_novo.status_code == 400
+    db.expire_all()
+    assert db.get(Produto, 101).estoque == estoque
+
+
+def test_rf008_vale_nao_vale_para_gerar_outro_vale(db, api):
+    headers = criar_cliente(db)
+    criar_produto(db, estoque=10, preco="400.00")
+    codigo = vale_de_400(db, api, headers)
+
+    # Nova compra de R$ 400,00 paga com o vale: o cliente paga
+    # R$ 250,10 em dinheiro, abaixo do limite, e não ganha vale.
+    resposta = comprar_com_vale(api, headers, codigo)
+
+    pedido = resposta.json()["pedido"]
+    assert Decimal(pedido["valor_total"]) == Decimal("250.10")
+    assert pedido["vale_gerado"] is None
+    assert db.query(ValePresente).count() == 1
+
+
+def test_rf008_vale_invalido_ou_expirado_e_recusado_sem_efeitos(db, api):
+    headers = criar_cliente(db)
+    criar_produto(db, estoque=10, preco="400.00")
+    codigo = vale_de_400(db, api, headers)
+    estoque = db.get(Produto, 101).estoque
+
+    inexistente = comprar_com_vale(api, headers, "VALE-ABCDEFGH")
+    assert inexistente.status_code == 400
+
+    vale = db.query(ValePresente).filter_by(codigo=codigo).one()
+    vale.validade = date.today() - timedelta(days=1)
+    db.commit()
+
+    expirado = comprar_com_vale(api, headers, codigo)
+    assert expirado.status_code == 400
+    assert "expirado" in expirado.json()["detail"].lower()
+
+    db.expire_all()
+    assert db.get(Produto, 101).estoque == estoque
+    assert Decimal(str(db.query(ValePresente).filter_by(codigo=codigo).one().saldo)) == Decimal("149.90")
+    assert db.query(Pedido).count() == 1
+
+
+def test_rf008_cancelar_pedido_devolve_o_saldo_ao_vale(db, api):
+    headers = criar_cliente(db)
+    criar_produto(db, estoque=10, preco="400.00")
+    codigo = vale_de_400(db, api, headers)
+    db.get(Produto, 101).preco = Decimal("200.00")
+    db.commit()
+    pedido = comprar_com_vale(api, headers, codigo).json()["pedido"]
+
+    vale = db.query(ValePresente).filter_by(codigo=codigo).one()
+    assert vale.status == "USADO"
+
+    resposta = api.delete(f"/api/pedidos/{pedido['id']}", headers=headers)
+
+    assert resposta.status_code == 204
+    db.expire_all()
+    vale = db.query(ValePresente).filter_by(codigo=codigo).one()
+    assert Decimal(str(vale.saldo)) == Decimal("149.90")
+    assert vale.status == "ATIVO"

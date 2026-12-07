@@ -321,7 +321,7 @@
           "RF-006 Pedidos"
         ],
         "summary": "Finalizar compra (CREATE)",
-        "description": "Valida o carrinho com os preços do banco, aplica o cupom, simula o pagamento, baixa o estoque e grava o pedido. Se o total pago for ACIMA de R$ 299,90, gera automaticamente um vale-presente de R$ 149,90 (válido por 90 dias, código VALE- + 8 caracteres sem O e I), devolvido em `pedido.vale_gerado`; caso contrário `vale_gerado` é null.",
+        "description": "Valida o carrinho com os preços do banco, aplica o cupom, simula o pagamento, baixa o estoque e grava o pedido. Se `vale_codigo` for enviado, o saldo do vale é abatido do total (400 se inexistente, usado ou expirado; o vale só é consumido se o pedido fechar). Se o total pago (depois de cupom e vale) for ACIMA de R$ 299,90, gera automaticamente um vale-presente de R$ 149,90 (válido por 90 dias, código VALE- + 8 caracteres sem O e I), devolvido em `pedido.vale_gerado`; caso contrário `vale_gerado` é null.",
         "security": [
           {
             "BearerAuth": []
@@ -1994,6 +1994,12 @@
             "maxLength": 40,
             "nullable": true
           },
+          "vale_codigo": {
+            "type": "string",
+            "maxLength": 20,
+            "nullable": true,
+            "description": "Código VALE-XXXXXXXX de um vale-presente ATIVO e dentro da validade. O saldo (até o total da compra) é abatido; o restante é pago em PIX ou cartão."
+          },
           "itens": {
             "type": "array",
             "minItems": 1,
@@ -2052,6 +2058,16 @@
           },
           "cupom_codigo": {
             "type": "string",
+            "nullable": true
+          },
+          "vale_codigo": {
+            "type": "string",
+            "nullable": true
+          },
+          "valor_vale": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d{2}$",
+            "example": "149.90",
             "nullable": true
           },
           "endereco": {

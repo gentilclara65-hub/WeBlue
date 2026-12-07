@@ -1896,6 +1896,18 @@
             ],
             "title": "Cupom Codigo"
           },
+          "vale_codigo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vale Codigo"
+          },
           "itens": {
             "items": {
               "$ref": "#/components/schemas/ItemCarrinhoRequest"

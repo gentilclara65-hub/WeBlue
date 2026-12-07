@@ -17,6 +17,7 @@ class CheckoutRequest(BaseModel):
     numero_cartao: str | None = Field(default=None, max_length=40)
     quantidade_parcelas: int = Field(default=1, ge=1, le=6)
     cupom_codigo: str | None = Field(default=None, max_length=40)
+    vale_codigo: str | None = Field(default=None, max_length=20)
     itens: list[ItemCarrinhoRequest] = Field(min_length=1)
 
     @field_validator("metodo_pagamento")
@@ -34,6 +35,15 @@ class CheckoutRequest(BaseModel):
     @field_validator("cupom_codigo")
     @classmethod
     def normalizar_cupom(cls, valor: str | None) -> str | None:
+        if valor is None:
+            return None
+
+        valor = valor.strip().upper()
+        return valor or None
+
+    @field_validator("vale_codigo")
+    @classmethod
+    def normalizar_vale(cls, valor: str | None) -> str | None:
         if valor is None:
             return None
 

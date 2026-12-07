@@ -80,6 +80,17 @@ class Pedido(Base):
         nullable=True
     )
 
+    # Vale-presente usado como pagamento (RF-008).
+    vale_codigo: Mapped[str | None] = mapped_column(
+        String(20),
+        nullable=True
+    )
+
+    valor_vale: Mapped[float | None] = mapped_column(
+        Numeric(10, 2),
+        nullable=True
+    )
+
     metodo_pagamento: Mapped[str | None] = mapped_column(
         String(20),
         nullable=True

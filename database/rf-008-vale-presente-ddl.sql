@@ -43,3 +43,7 @@ CREATE INDEX IF NOT EXISTS ix_vales_presente_cliente_id
 
 CREATE INDEX IF NOT EXISTS ix_vales_presente_pedido_id
     ON vales_presente (pedido_id);
+
+-- Pagamento do pedido com vale-presente (migração 007).
+ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS vale_codigo VARCHAR(20);
+ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS valor_vale NUMERIC(10, 2);

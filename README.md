@@ -70,7 +70,7 @@ O script [001_criar_tabela_clientes.sql](./database/ddl/001_criar_tabela_cliente
 
 As tabelas são gerenciadas pelo Alembic. Aplique as migrações após configurar o arquivo `.env`, conforme a etapa 4.
 
-A migração inicial cria tabelas ausentes sem alterar as existentes; a segunda cria o armazenamento compartilhado de tentativas de login e tokens revogados; a terceira adiciona a coluna `subcategoria` em `produtos` (somente se ela ainda não existir). Para mudanças futuras, crie uma nova revisão Alembic e aplique-a antes de iniciar as instâncias da aplicação.
+A migração inicial cria tabelas ausentes sem alterar as existentes; a segunda cria o armazenamento compartilhado de tentativas de login e tokens revogados; a terceira adiciona a coluna `subcategoria` em `produtos` (somente se ela ainda não existir); as seguintes cobrem cupons, endereço do pedido, vales-presente (006) e o pagamento do pedido com vale (007), sempre de forma aditiva e condicional. Para mudanças futuras, crie uma nova revisão Alembic e aplique-a antes de iniciar as instâncias da aplicação.
 
 ### 3. Configurar variáveis de ambiente
 

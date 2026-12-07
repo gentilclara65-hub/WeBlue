@@ -90,3 +90,71 @@ def gerar_vale_da_compra(
     database.flush()
 
     return vale
+
+
+def resgatar_vale(
+    database: Session,
+    codigo: str,
+    total: Decimal,
+) -> tuple[ValePresente, Decimal]:
+    """
+    Usa o saldo do vale para pagar a compra (total já com cupom).
+
+    Devolve o vale e o valor abatido (o menor entre o saldo e o total).
+    Levanta ValueError com a mensagem para o cliente se o vale não
+    puder ser usado. O registro é bloqueado para impedir uso duplo.
+    """
+
+    vale = database.execute(
+        select(ValePresente)
+        .where(ValePresente.codigo == codigo)
+        .with_for_update()
+    ).scalar_one_or_none()
+
+    if vale is None:
+        raise ValueError("Vale-presente não encontrado.")
+
+    if vale.status == "USADO" or Decimal(str(vale.saldo)) <= 0:
+        raise ValueError("Este vale-presente já foi utilizado.")
+
+    if vale.status != "ATIVO" or vale.validade < date.today():
+        raise ValueError("Este vale-presente está expirado.")
+
+    abatimento = min(Decimal(str(vale.saldo)), total).quantize(Decimal("0.01"))
+
+    vale.saldo = Decimal(str(vale.saldo)) - abatimento
+
+    if vale.saldo == 0:
+        vale.status = "USADO"
+
+    database.flush()
+
+    return vale, abatimento
+
+
+def devolver_saldo(database: Session, pedido: Pedido) -> None:
+    """Devolve ao vale o valor que o pedido cancelado tinha abatido."""
+
+    if not pedido.vale_codigo or not pedido.valor_vale:
+        return
+
+    vale = database.execute(
+        select(ValePresente)
+        .where(ValePresente.codigo == pedido.vale_codigo)
+        .with_for_update()
+    ).scalar_one_or_none()
+
+    if vale is None:
+        return
+
+    novo_saldo = min(
+        Decimal(str(vale.valor)),
+        Decimal(str(vale.saldo)) + Decimal(str(pedido.valor_vale)),
+    )
+
+    vale.saldo = novo_saldo
+
+    if vale.status == "USADO" and vale.validade >= date.today():
+        vale.status = "ATIVO"
+
+    database.flush()

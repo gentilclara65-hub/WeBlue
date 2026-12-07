@@ -20,7 +20,12 @@ from ..schemas.pedido import AtualizarPedidoRequest, CheckoutRequest
 from ..services.admin_security import verificar_token_admin
 from ..services.security import verificar_token_acesso
 from ..services.cupons import calcular_desconto
-from ..services.vales import CodigoValeIndisponivel, gerar_vale_da_compra
+from ..services.vales import (
+    CodigoValeIndisponivel,
+    devolver_saldo,
+    gerar_vale_da_compra,
+    resgatar_vale,
+)
 
 
 router = APIRouter(tags=["Pedidos e Vendas"])
@@ -301,6 +306,31 @@ def finalizar_compra(
         )
 
         # ----------------------------------------------------
+        # VALE-PRESENTE COMO PAGAMENTO (RF-008)
+        # O saldo abatido sai do total; o restante é pago em
+        # PIX ou cartão. O vale só é consumido se o pedido fechar.
+        # ----------------------------------------------------
+
+        codigo_vale = None
+        valor_vale_usado = Decimal("0.00")
+
+        if dados.vale_codigo:
+            try:
+                vale_usado, valor_vale_usado = resgatar_vale(
+                    database,
+                    dados.vale_codigo,
+                    total_pedido,
+                )
+            except ValueError as erro:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=str(erro),
+                )
+
+            codigo_vale = vale_usado.codigo
+            total_pedido = total_pedido - valor_vale_usado
+
+        # ----------------------------------------------------
         # CALCULAR PARCELAS
         # ----------------------------------------------------
 
@@ -362,6 +392,8 @@ def finalizar_compra(
             cupom_codigo=codigo_cupom,
             valor_subtotal=subtotal_pedido,
             valor_desconto=valor_desconto,
+            vale_codigo=codigo_vale,
+            valor_vale=valor_vale_usado if codigo_vale else None,
             endereco=dados.endereco,
             metodo_pagamento=metodo_pagamento,
             quantidade_parcelas=quantidade_parcelas,
@@ -414,6 +446,12 @@ def finalizar_compra(
                 "valor_subtotal": str(pedido.valor_subtotal),
                 "valor_desconto": str(pedido.valor_desconto),
                 "cupom_codigo": pedido.cupom_codigo,
+                "vale_codigo": pedido.vale_codigo,
+                "valor_vale": (
+                    str(pedido.valor_vale)
+                    if pedido.valor_vale is not None
+                    else None
+                ),
                 "metodo_pagamento": pedido.metodo_pagamento,
                 "quantidade_parcelas": pedido.quantidade_parcelas,
                 "valor_parcela": str(parcelas[0]),
@@ -696,6 +734,12 @@ def serializar_pedido(pedido: Pedido) -> dict:
             else None
         ),
         "cupom_codigo": pedido.cupom_codigo,
+        "vale_codigo": pedido.vale_codigo,
+        "valor_vale": (
+            str(pedido.valor_vale)
+            if pedido.valor_vale is not None
+            else None
+        ),
         "endereco": pedido.endereco,
         "metodo_pagamento": pedido.metodo_pagamento,
         "quantidade_parcelas": pedido.quantidade_parcelas,
@@ -846,6 +890,9 @@ def excluir_pedido(
 
         for vale in vales_do_pedido:
             database.delete(vale)
+
+        # Se o pedido foi pago (em parte) com um vale, o saldo volta.
+        devolver_saldo(database, pedido)
 
         database.delete(pedido)
         database.commit()
