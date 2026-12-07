@@ -1,7 +1,14 @@
-
 from decimal import Decimal, ROUND_HALF_UP
 
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
+from ..models.cupom import Cupom
+
+
+# Cupons iniciais da loja. Eles são gravados no banco pela
+# migração 005; depois disso o administrador gerencia os
+# cupons pela API (RF-007) e esta lista não é mais consultada.
 CUPONS = {
     "INAUGURA10": {
         "tipo": "percentual",
@@ -66,25 +73,40 @@ CUPONS = {
 }
 
 
-def calcular_desconto(codigo: str, subtotal: Decimal) -> dict:
+def calcular_desconto(
+    codigo: str,
+    subtotal: Decimal,
+    database: Session,
+) -> dict:
     codigo = codigo.strip().upper()
 
-    cupom = CUPONS.get(codigo)
+    cupom = database.scalar(
+        select(Cupom).where(Cupom.codigo == codigo)
+    )
 
-    if cupom is None:
+    if cupom is None or not cupom.ativo:
         raise ValueError("Cupom inválido ou inexistente.")
 
-    if subtotal < cupom["minimo"]:
-        minimo = cupom["minimo"]
+    minimo = Decimal(str(cupom.minimo))
+    valor = Decimal(str(cupom.valor))
+    limite = (
+        Decimal(str(cupom.limite))
+        if cupom.limite is not None
+        else None
+    )
+
+    if subtotal < minimo:
         raise ValueError(
             f"Este cupom exige uma compra mínima de R$ {minimo:.2f}."
         )
 
-    if cupom["tipo"] == "percentual":
-        desconto = subtotal * cupom["valor"] / Decimal("100")
-        desconto = min(desconto, cupom["limite"])
+    if cupom.tipo == "percentual":
+        desconto = subtotal * valor / Decimal("100")
+
+        if limite is not None:
+            desconto = min(desconto, limite)
     else:
-        desconto = cupom["valor"]
+        desconto = valor
 
     desconto = desconto.quantize(
         Decimal("0.01"),
@@ -103,5 +125,5 @@ def calcular_desconto(codigo: str, subtotal: Decimal) -> dict:
         "subtotal": subtotal.quantize(Decimal("0.01")),
         "desconto": desconto,
         "total": total,
-        "minimo": cupom["minimo"],
+        "minimo": minimo,
     }

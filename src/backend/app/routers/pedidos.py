@@ -5,7 +5,7 @@
 
 from decimal import Decimal, ROUND_HALF_UP
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
@@ -15,10 +15,12 @@ from ..models.cliente import Cliente
 from ..models.item_pedido import ItemPedido
 from ..models.pedido import Pedido, StatusPedido
 from ..models.produto import Produto
-from ..schemas.pedido import CheckoutRequest
+from ..models.vale_presente import ValePresente
+from ..schemas.pedido import AtualizarPedidoRequest, CheckoutRequest
 from ..services.admin_security import verificar_token_admin
 from ..services.security import verificar_token_acesso
 from ..services.cupons import calcular_desconto
+from ..services.vales import CodigoValeIndisponivel, gerar_vale_da_compra
 
 
 router = APIRouter(tags=["Pedidos e Vendas"])
@@ -169,7 +171,7 @@ def calcular_parcelas(
 
 @router.post(
     "/checkout",
-    status_code=status.HTTP_200_OK,
+    status_code=status.HTTP_201_CREATED,
     summary="Finalizar compra e registrar pedido",
 )
 def finalizar_compra(
@@ -278,7 +280,8 @@ def finalizar_compra(
             try:
                 resultado_cupom = calcular_desconto(
                     codigo_cupom,
-                    subtotal_pedido
+                    subtotal_pedido,
+                    database,
                 )
 
                 codigo_cupom = resultado_cupom["codigo"]
@@ -359,6 +362,7 @@ def finalizar_compra(
             cupom_codigo=codigo_cupom,
             valor_subtotal=subtotal_pedido,
             valor_desconto=valor_desconto,
+            endereco=dados.endereco,
             metodo_pagamento=metodo_pagamento,
             quantidade_parcelas=quantidade_parcelas,
         )
@@ -383,6 +387,19 @@ def finalizar_compra(
 
         database.flush()
         database.refresh(pedido)
+
+        # ----------------------------------------------------
+        # VALE-PRESENTE AUTOMÁTICO (RF-008)
+        # Compra acima de R$ 299,90 gera um vale de R$ 149,90.
+        # ----------------------------------------------------
+
+        try:
+            vale = gerar_vale_da_compra(database, pedido, cliente)
+        except CodigoValeIndisponivel:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Não foi possível gerar o vale da compra. Tente novamente.",
+            )
 
         # ----------------------------------------------------
         # RESPOSTA DO CHECKOUT
@@ -416,6 +433,15 @@ def finalizar_compra(
                     }
                     for item in itens_do_pedido
                 ],
+                "vale_gerado": (
+                    {
+                        "codigo": vale.codigo,
+                        "valor": str(vale.valor),
+                        "validade": vale.validade.isoformat(),
+                    }
+                    if vale
+                    else None
+                ),
             },
         }
 
@@ -452,51 +478,7 @@ def listar_pedidos_cliente(
         .all()
     )
 
-    resposta = []
-
-    for pedido in pedidos:
-        itens = []
-
-        for item in pedido.itens:
-            itens.append(
-                {
-                    "produto_id": item.produto_id,
-                    "nome": (
-                        item.produto.nome
-                        if item.produto
-                        else "Produto"
-                    ),
-                    "quantidade": item.quantidade,
-                    "subtotal": str(item.subtotal),
-                }
-            )
-
-        resposta.append(
-            {
-                "id": pedido.id,
-                "status": pedido.status.value,
-                "valor_total": str(pedido.valor_total),
-                "valor_subtotal": (
-                    str(pedido.valor_subtotal)
-                    if pedido.valor_subtotal is not None
-                    else None
-                ),
-                "valor_desconto": (
-                    str(pedido.valor_desconto)
-                    if pedido.valor_desconto is not None
-                    else None
-                ),
-                "cupom_codigo": pedido.cupom_codigo,
-                "metodo_pagamento": pedido.metodo_pagamento,
-                "quantidade_parcelas": pedido.quantidade_parcelas,
-                "criado_em": (
-                    pedido.criado_em.isoformat()
-                    if pedido.criado_em
-                    else None
-                ),
-                "itens": itens,
-            }
-        )
+    resposta = [serializar_pedido(pedido) for pedido in pedidos]
 
     return {
         "total": len(resposta),
@@ -686,3 +668,190 @@ def relatorio_produtos(
         }
         for item in resultado
     ]
+
+
+# ============================================================
+# CRUD DO PEDIDO DO CLIENTE (RF-006)
+# ============================================================
+
+# Pedidos ainda não despachados podem ser alterados ou cancelados.
+STATUS_ALTERAVEIS = {StatusPedido.PENDENTE, StatusPedido.PAGO}
+
+
+def serializar_pedido(pedido: Pedido) -> dict:
+    """Converte o pedido no formato devolvido pela API."""
+
+    return {
+        "id": pedido.id,
+        "status": pedido.status.value,
+        "valor_total": str(pedido.valor_total),
+        "valor_subtotal": (
+            str(pedido.valor_subtotal)
+            if pedido.valor_subtotal is not None
+            else None
+        ),
+        "valor_desconto": (
+            str(pedido.valor_desconto)
+            if pedido.valor_desconto is not None
+            else None
+        ),
+        "cupom_codigo": pedido.cupom_codigo,
+        "endereco": pedido.endereco,
+        "metodo_pagamento": pedido.metodo_pagamento,
+        "quantidade_parcelas": pedido.quantidade_parcelas,
+        "pode_alterar": pedido.status in STATUS_ALTERAVEIS,
+        "criado_em": (
+            pedido.criado_em.isoformat()
+            if pedido.criado_em
+            else None
+        ),
+        "itens": [
+            {
+                "produto_id": item.produto_id,
+                "nome": (
+                    item.produto.nome
+                    if item.produto
+                    else "Produto"
+                ),
+                "quantidade": item.quantidade,
+                "subtotal": str(item.subtotal),
+            }
+            for item in pedido.itens
+        ],
+    }
+
+
+def buscar_pedido_do_cliente(
+    database: Session,
+    pedido_id: int,
+    cliente: Cliente,
+) -> Pedido:
+    """
+    Retorna o pedido somente se ele pertencer ao cliente do token.
+
+    Pedidos de outros clientes respondem 404 para não revelar
+    que o identificador existe (proteção contra IDOR).
+    """
+
+    pedido = database.get(Pedido, pedido_id)
+
+    if pedido is None or pedido.cliente_id != cliente.id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Pedido não encontrado.",
+        )
+
+    return pedido
+
+
+@router.get(
+    "/{pedido_id:int}",
+    summary="Detalhar pedido do cliente",
+)
+def detalhar_pedido(
+    pedido_id: int,
+    database: Session = Depends(get_database),
+    cliente: Cliente = Depends(exigir_cliente_autenticado),
+):
+    """Retorna um pedido do cliente autenticado."""
+
+    pedido = buscar_pedido_do_cliente(database, pedido_id, cliente)
+
+    return serializar_pedido(pedido)
+
+
+@router.put(
+    "/{pedido_id:int}",
+    summary="Alterar endereço de entrega do pedido",
+)
+def atualizar_pedido(
+    pedido_id: int,
+    dados: AtualizarPedidoRequest,
+    database: Session = Depends(get_database),
+    cliente: Cliente = Depends(exigir_cliente_autenticado),
+):
+    """Altera o endereço de entrega enquanto o pedido não foi enviado."""
+
+    pedido = buscar_pedido_do_cliente(database, pedido_id, cliente)
+
+    if pedido.status not in STATUS_ALTERAVEIS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                "Este pedido já está em separação ou foi enviado "
+                "e não pode mais ser alterado."
+            ),
+        )
+
+    pedido.endereco = dados.endereco
+    database.commit()
+    database.refresh(pedido)
+
+    return {
+        "mensagem": "Pedido atualizado com sucesso.",
+        "pedido": serializar_pedido(pedido),
+    }
+
+
+@router.delete(
+    "/{pedido_id:int}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Cancelar e excluir pedido",
+)
+def excluir_pedido(
+    pedido_id: int,
+    database: Session = Depends(get_database),
+    cliente: Cliente = Depends(exigir_cliente_autenticado),
+):
+    """
+    Cancela o pedido, devolve os produtos ao estoque e remove
+    o registro do banco. Só vale para pedidos ainda não enviados.
+    """
+
+    try:
+        pedido = buscar_pedido_do_cliente(database, pedido_id, cliente)
+
+        if pedido.status not in STATUS_ALTERAVEIS:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    "Este pedido já está em separação ou foi enviado "
+                    "e não pode mais ser cancelado."
+                ),
+            )
+
+        # O vale gerado por este pedido (RF-008) é cancelado junto,
+        # a menos que o cliente já tenha usado parte dele.
+        vales_do_pedido = database.scalars(
+            select(ValePresente).where(ValePresente.pedido_id == pedido.id)
+        ).all()
+
+        for vale in vales_do_pedido:
+            if Decimal(str(vale.saldo)) != Decimal(str(vale.valor)):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=(
+                        "O vale gerado por este pedido já foi utilizado "
+                        "e o pedido não pode mais ser cancelado."
+                    ),
+                )
+
+        for item in pedido.itens:
+            database.execute(
+                update(Produto)
+                .where(Produto.id == item.produto_id)
+                .values(estoque=Produto.estoque + item.quantidade)
+                .execution_options(synchronize_session=False)
+            )
+
+        for vale in vales_do_pedido:
+            database.delete(vale)
+
+        database.delete(pedido)
+        database.commit()
+
+    except Exception:
+        database.rollback()
+        raise
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

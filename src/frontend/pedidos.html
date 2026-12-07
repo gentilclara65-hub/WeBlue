@@ -76,6 +76,46 @@
             font-size: 0.8rem;
             font-weight: 700;
         }
+        .pedido p { margin: 6px 0; }
+        .acoes {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+        .botao {
+            border: 0;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-weight: 700;
+            cursor: pointer;
+            background: #7c2d72;
+            color: white;
+        }
+        .botao.secundario { background: #f3d9ea; color: #4b1a43; }
+        .botao.perigo { background: #b3261e; }
+        .botao:disabled { opacity: 0.6; cursor: wait; }
+        .form-endereco { margin-top: 12px; }
+        .form-endereco label { display: block; font-weight: 700; margin-bottom: 6px; }
+        .form-endereco input {
+            width: 100%;
+            border: 2px solid #e5d6e3;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 1rem;
+        }
+        .form-endereco input.valido { border-color: #1e8e3e; }
+        .form-endereco input.invalido { border-color: #b3261e; }
+        .erro-campo { color: #b3261e; font-size: 0.85rem; min-height: 1.1em; margin: 4px 0 0; }
+        .aviso {
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 16px;
+            font-weight: 700;
+        }
+        .aviso.sucesso { background: #e6f4ea; color: #1e6b34; }
+        .aviso.erro { background: #fce8e6; color: #8c1d18; }
+        .aviso[hidden] { display: none; }
         .empty {
             text-align: center;
             color: #5b4455;
@@ -92,9 +132,10 @@
 
         <h1>Meus pedidos</h1>
 
-        <section class="panel">
+        <section class="panel" aria-busy="false" id="painelPedidos">
+            <div id="avisoPedidos" class="aviso" role="status" aria-live="polite" hidden></div>
             <div id="listaPedidos"></div>
-            <div id="mensagemPedidos" class="empty"></div>
+            <div id="mensagemPedidos" class="empty">Carregando pedidos...</div>
         </section>
     </div>
 

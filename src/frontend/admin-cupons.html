@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cupons | WeBlue Admin</title>
+
+    <link rel="stylesheet" href="/css/admin-dashboard.css">
+    <link rel="stylesheet" href="/css/admin-cupons.css">
+    <script src="/js/admin-cupons.js" defer></script>
+</head>
+<body>
+
+<header class="topbar">
+    <h1>WEBLUE ADMIN</h1>
+
+    <nav>
+        <a href="/admin-dashboard">Dashboard</a>
+        <a href="/admin-produtos">Produtos</a>
+        <a href="/admin-cupons" aria-current="page">Cupons</a>
+        <a href="/home">Loja</a>
+        <button id="btnLogout" type="button">Sair</button>
+    </nav>
+</header>
+
+<main class="cupons-admin">
+
+    <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
+
+    <section class="painel" aria-labelledby="tituloForm">
+        <h2 id="tituloForm">Novo cupom</h2>
+
+        <form id="formCupom" novalidate>
+            <input type="hidden" id="cupomId">
+
+            <div class="campos">
+                <div class="campo">
+                    <label for="codigo">Código *</label>
+                    <input id="codigo" name="codigo" type="text" maxlength="40"
+                           placeholder="Ex.: NATAL20" autocomplete="off" required>
+                    <p class="erro-campo" id="erro-codigo"></p>
+                </div>
+
+                <div class="campo">
+                    <label for="tipo">Tipo de desconto *</label>
+                    <select id="tipo" name="tipo" required>
+                        <option value="percentual">Percentual (%)</option>
+                        <option value="fixo">Valor fixo (R$)</option>
+                    </select>
+                    <p class="erro-campo" id="erro-tipo"></p>
+                </div>
+
+                <div class="campo">
+                    <label for="valor">Valor do desconto *</label>
+                    <input id="valor" name="valor" type="number" min="0.01" step="0.01"
+                           placeholder="Ex.: 10" required>
+                    <p class="erro-campo" id="erro-valor"></p>
+                </div>
+
+                <div class="campo">
+                    <label for="minimo">Compra mínima (R$)</label>
+                    <input id="minimo" name="minimo" type="number" min="0" step="0.01" value="0">
+                    <p class="erro-campo" id="erro-minimo"></p>
+                </div>
+
+                <div class="campo" id="campoLimite">
+                    <label for="limite">Desconto máximo (R$)</label>
+                    <input id="limite" name="limite" type="number" min="0.01" step="0.01"
+                           placeholder="Sem limite">
+                    <p class="erro-campo" id="erro-limite"></p>
+                </div>
+
+                <div class="campo campo-check">
+                    <input id="ativo" name="ativo" type="checkbox" checked>
+                    <label for="ativo">Cupom ativo (aparece na loja)</label>
+                </div>
+            </div>
+
+            <div class="acoes">
+                <button type="submit" id="btnSalvar" class="botao">Cadastrar cupom</button>
+                <button type="button" id="btnCancelarEdicao" class="botao secundario" hidden>
+                    Cancelar edição
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <section class="painel" aria-labelledby="tituloLista">
+        <h2 id="tituloLista">Cupons cadastrados</h2>
+
+        <p id="estadoLista" class="estado">Carregando cupons...</p>
+
+        <div class="tabela-rolagem">
+            <table id="tabelaCupons" hidden>
+                <thead>
+                    <tr>
+                        <th scope="col">Código</th>
+                        <th scope="col">Desconto</th>
+                        <th scope="col">Compra mínima</th>
+                        <th scope="col">Situação</th>
+                        <th scope="col">Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="corpoTabela"></tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+
+</body>
+</html>

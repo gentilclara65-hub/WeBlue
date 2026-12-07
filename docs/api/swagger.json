@@ -1,12 +1,15 @@
-
 {
   "openapi": "3.0.3",
   "info": {
     "title": "API WeBlue",
-    "description": "Documentação da API da loja virtual WeBlue.",
-    "version": "1.0.0"
+    "description": "API da loja virtual WeBlue (FastAPI + PostgreSQL/Neon).\n\nInclui o CRUD completo de RF-006 (Pedidos), RF-007 (Cupons de desconto) e RF-008 (Vale-presente).\n\nRotas de cliente usam o token de `POST /api/auth/login`; rotas de administrador usam o token de `POST /api/admin/auth/login`. Envie no cabeçalho `Authorization: Bearer <token>`. Nenhum token real aparece neste documento.",
+    "version": "1.1.0"
   },
   "servers": [
+    {
+      "url": "https://weblue-rho.vercel.app",
+      "description": "Produção (Vercel)"
+    },
     {
       "url": "http://localhost:8000",
       "description": "Ambiente local"
@@ -14,24 +17,63 @@
   ],
   "tags": [
     {
+      "name": "RF-006 Pedidos",
+      "description": "Carrinho, checkout e gestão dos pedidos do cliente."
+    },
+    {
+      "name": "RF-007 Cupons",
+      "description": "Cadastro e aplicação de cupons de desconto."
+    },
+    {
+      "name": "RF-008 Vale-Presente",
+      "description": "Compra e gestão de vales-presente."
+    },
+    {
       "name": "Produtos",
-      "description": "Operações de cadastro, consulta, atualização e exclusão de produtos."
+      "description": "Cadastro de produtos (administrador)."
     }
   ],
   "paths": {
     "/api/produtos": {
       "get": {
-        "tags": ["Produtos"],
-        "summary": "Listar produtos",
+        "tags": [
+          "Produtos"
+        ],
+        "summary": "Listar produtos (administrador)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Lista de produtos retornada com sucesso."
+            "description": "Lista de produtos."
+          },
+          "401": {
+            "description": "Token de administrador ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação de administrador necessária."
+                }
+              }
+            }
           }
         }
       },
       "post": {
-        "tags": ["Produtos"],
-        "summary": "Cadastrar produto",
+        "tags": [
+          "Produtos"
+        ],
+        "summary": "Cadastrar produto (administrador)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -40,11 +82,11 @@
                 "$ref": "#/components/schemas/ProdutoEntrada"
               },
               "example": {
-                "nome": "Produto de exemplo",
-                "descricao": "Descrição do produto",
-                "preco": 29.90,
+                "nome": "Sérum Vitamina C",
+                "descricao": "Sérum facial antioxidante.",
+                "preco": 129.9,
                 "estoque": 10,
-                "categoria": "Cuidados pessoais",
+                "categoria": "Skincare",
                 "marca": "WeBlue"
               }
             }
@@ -54,8 +96,40 @@
           "201": {
             "description": "Produto cadastrado."
           },
-          "400": {
-            "description": "Dados inválidos."
+          "401": {
+            "description": "Token de administrador ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação de administrador necessária."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Campos inválidos (validação automática do FastAPI).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroValidacao"
+                },
+                "example": {
+                  "detail": [
+                    {
+                      "type": "string_too_short",
+                      "loc": [
+                        "body",
+                        "endereco"
+                      ],
+                      "msg": "String should have at least 5 characters"
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -66,20 +140,80 @@
           "name": "produto_id",
           "in": "path",
           "required": true,
+          "description": "ID do produto",
           "schema": {
-            "type": "integer"
-          }
+            "type": "integer",
+            "minimum": 1
+          },
+          "example": 1
         }
       ],
+      "get": {
+        "tags": [
+          "Produtos"
+        ],
+        "summary": "Buscar produto por ID (administrador)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Produto encontrado."
+          },
+          "401": {
+            "description": "Token de administrador ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação de administrador necessária."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Produto não encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Produto não encontrado."
+                }
+              }
+            }
+          }
+        }
+      },
       "put": {
-        "tags": ["Produtos"],
-        "summary": "Atualizar produto",
+        "tags": [
+          "Produtos"
+        ],
+        "summary": "Atualizar produto (administrador)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ProdutoEntrada"
+              },
+              "example": {
+                "nome": "Sérum Vitamina C",
+                "descricao": "Sérum facial antioxidante.",
+                "preco": 129.9,
+                "estoque": 10,
+                "categoria": "Skincare",
+                "marca": "WeBlue"
               }
             }
           }
@@ -88,55 +222,2094 @@
           "200": {
             "description": "Produto atualizado."
           },
+          "401": {
+            "description": "Token de administrador ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação de administrador necessária."
+                }
+              }
+            }
+          },
           "404": {
-            "description": "Produto não encontrado."
+            "description": "Produto não encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Produto não encontrado."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Campos inválidos (validação automática do FastAPI).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroValidacao"
+                },
+                "example": {
+                  "detail": [
+                    {
+                      "type": "string_too_short",
+                      "loc": [
+                        "body",
+                        "endereco"
+                      ],
+                      "msg": "String should have at least 5 characters"
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       },
       "delete": {
-        "tags": ["Produtos"],
-        "summary": "Excluir produto",
+        "tags": [
+          "Produtos"
+        ],
+        "summary": "Desativar produto (administrador)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Produto excluído."
+            "description": "Produto desativado."
+          },
+          "401": {
+            "description": "Token de administrador ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação de administrador necessária."
+                }
+              }
+            }
           },
           "404": {
-            "description": "Produto não encontrado."
+            "description": "Produto não encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Produto não encontrado."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pedidos/checkout": {
+      "post": {
+        "tags": [
+          "RF-006 Pedidos"
+        ],
+        "summary": "Finalizar compra (CREATE)",
+        "description": "Valida o carrinho com os preços do banco, aplica o cupom, simula o pagamento, baixa o estoque e grava o pedido. Se o total pago for ACIMA de R$ 299,90, gera automaticamente um vale-presente de R$ 149,90 (válido por 90 dias, código VALE- + 8 caracteres sem O e I), devolvido em `pedido.vale_gerado`; caso contrário `vale_gerado` é null.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutRequest"
+              },
+              "example": {
+                "endereco": "Rua das Flores, 10 - Brasília/DF",
+                "metodo_pagamento": "PIX",
+                "quantidade_parcelas": 1,
+                "cupom_codigo": "INAUGURA10",
+                "itens": [
+                  {
+                    "produto_id": 1,
+                    "quantidade": 2
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Pedido criado.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "mensagem": "Pedido registrado com sucesso.",
+                  "pedido": {
+                    "id": 42,
+                    "status": "PAGO",
+                    "valor_total": "234.80",
+                    "valor_subtotal": "259.80",
+                    "valor_desconto": "25.00",
+                    "cupom_codigo": "INAUGURA10",
+                    "metodo_pagamento": "PIX",
+                    "quantidade_parcelas": 1,
+                    "endereco": "Rua das Flores, 10 - Brasília/DF",
+                    "criado_em": "2026-12-04T18:57:25",
+                    "itens": [
+                      {
+                        "produto_id": 1,
+                        "nome": "Sérum Vitamina C",
+                        "quantidade": 2,
+                        "subtotal": "259.80"
+                      }
+                    ],
+                    "valor_parcela": "234.80",
+                    "parcelas": [
+                      "234.80"
+                    ],
+                    "vale_gerado": null
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Estoque insuficiente, cupom inválido ou parcelamento inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Este cupom exige uma compra mínima de R$ 100.00."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação necessária."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Produto inexistente ou inativo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Produto 999 não encontrado ou indisponível."
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O estoque mudou durante a compra.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "O estoque de 'Sérum Vitamina C' foi alterado. Atualize o carrinho e tente novamente."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Campos inválidos (validação automática do FastAPI).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroValidacao"
+                },
+                "example": {
+                  "detail": [
+                    {
+                      "type": "string_too_short",
+                      "loc": [
+                        "body",
+                        "endereco"
+                      ],
+                      "msg": "String should have at least 5 characters"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pedidos/me": {
+      "get": {
+        "tags": [
+          "RF-006 Pedidos"
+        ],
+        "summary": "Listar meus pedidos (READ)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pedidos do cliente autenticado.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "total": 1,
+                  "pedidos": [
+                    {
+                      "id": 42,
+                      "status": "PAGO",
+                      "valor_total": "234.80",
+                      "valor_subtotal": "259.80",
+                      "valor_desconto": "25.00",
+                      "cupom_codigo": "INAUGURA10",
+                      "endereco": "Rua das Flores, 10 - Brasília/DF",
+                      "metodo_pagamento": "PIX",
+                      "quantidade_parcelas": 1,
+                      "pode_alterar": true,
+                      "criado_em": "2026-12-04T18:57:25",
+                      "itens": [
+                        {
+                          "produto_id": 1,
+                          "nome": "Sérum Vitamina C",
+                          "quantidade": 2,
+                          "subtotal": "259.80"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação necessária."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pedidos/{pedido_id}": {
+      "parameters": [
+        {
+          "name": "pedido_id",
+          "in": "path",
+          "required": true,
+          "description": "ID do pedido",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "example": 1
+        }
+      ],
+      "get": {
+        "tags": [
+          "RF-006 Pedidos"
+        ],
+        "summary": "Detalhar pedido (READ)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pedido encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pedido"
+                },
+                "example": {
+                  "id": 42,
+                  "status": "PAGO",
+                  "valor_total": "234.80",
+                  "valor_subtotal": "259.80",
+                  "valor_desconto": "25.00",
+                  "cupom_codigo": "INAUGURA10",
+                  "endereco": "Rua das Flores, 10 - Brasília/DF",
+                  "metodo_pagamento": "PIX",
+                  "quantidade_parcelas": 1,
+                  "pode_alterar": true,
+                  "criado_em": "2026-12-04T18:57:25",
+                  "itens": [
+                    {
+                      "produto_id": 1,
+                      "nome": "Sérum Vitamina C",
+                      "quantidade": 2,
+                      "subtotal": "259.80"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação necessária."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pedido inexistente ou de outro cliente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Pedido não encontrado."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "RF-006 Pedidos"
+        ],
+        "summary": "Alterar endereço de entrega (UPDATE)",
+        "description": "Permitido somente enquanto o pedido está PENDENTE ou PAGO.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AtualizarPedidoRequest"
+              },
+              "example": {
+                "endereco": "Av. Central, 200 - Taguatinga/DF"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pedido atualizado.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "mensagem": "Pedido atualizado com sucesso.",
+                  "pedido": {
+                    "id": 42,
+                    "status": "PAGO",
+                    "valor_total": "234.80",
+                    "valor_subtotal": "259.80",
+                    "valor_desconto": "25.00",
+                    "cupom_codigo": "INAUGURA10",
+                    "endereco": "Av. Central, 200 - Taguatinga/DF",
+                    "metodo_pagamento": "PIX",
+                    "quantidade_parcelas": 1,
+                    "pode_alterar": true,
+                    "criado_em": "2026-12-04T18:57:25",
+                    "itens": [
+                      {
+                        "produto_id": 1,
+                        "nome": "Sérum Vitamina C",
+                        "quantidade": 2,
+                        "subtotal": "259.80"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Pedido já em separação ou enviado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Este pedido já está em separação ou foi enviado e não pode mais ser alterado."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação necessária."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pedido inexistente ou de outro cliente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Pedido não encontrado."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Campos inválidos (validação automática do FastAPI).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroValidacao"
+                },
+                "example": {
+                  "detail": [
+                    {
+                      "type": "string_too_short",
+                      "loc": [
+                        "body",
+                        "endereco"
+                      ],
+                      "msg": "String should have at least 5 characters"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "RF-006 Pedidos"
+        ],
+        "summary": "Cancelar e excluir pedido (DELETE)",
+        "description": "Devolve os itens ao estoque e remove o pedido. Permitido somente enquanto o pedido está PENDENTE ou PAGO.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Pedido cancelado e excluído (sem conteúdo)."
+          },
+          "400": {
+            "description": "Pedido já em separação ou enviado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Este pedido já está em separação ou foi enviado e não pode mais ser cancelado."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação necessária."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pedido inexistente ou de outro cliente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Pedido não encontrado."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pedidos": {
+      "get": {
+        "tags": [
+          "RF-006 Pedidos"
+        ],
+        "summary": "Listar todos os pedidos (administrador)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pedidos do sistema.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "total": 1,
+                  "pedidos": [
+                    {
+                      "id": 42,
+                      "status": "PAGO",
+                      "valor_total": "234.80",
+                      "valor_subtotal": "259.80",
+                      "valor_desconto": "25.00",
+                      "cupom_codigo": "INAUGURA10",
+                      "endereco": "Rua das Flores, 10 - Brasília/DF",
+                      "metodo_pagamento": "PIX",
+                      "quantidade_parcelas": 1,
+                      "pode_alterar": true,
+                      "criado_em": "2026-12-04T18:57:25",
+                      "itens": [
+                        {
+                          "produto_id": 1,
+                          "nome": "Sérum Vitamina C",
+                          "quantidade": 2,
+                          "subtotal": "259.80"
+                        }
+                      ],
+                      "cliente_id": 3
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token de administrador ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação de administrador necessária."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pedidos/estoque": {
+      "get": {
+        "tags": [
+          "RF-006 Pedidos"
+        ],
+        "summary": "Consultar estoque (administrador)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Estoque dos produtos.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "total": 1,
+                  "produtos": [
+                    {
+                      "id": 1,
+                      "nome": "Sérum Vitamina C",
+                      "estoque": 8,
+                      "status": "ATIVO",
+                      "preco": "129.90",
+                      "categoria": "Skincare"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token de administrador ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação de administrador necessária."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pedidos/relatorios/vendas": {
+      "get": {
+        "tags": [
+          "RF-006 Pedidos"
+        ],
+        "summary": "Resumo de vendas (administrador)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resumo.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "faturamento_total": 234.8,
+                  "quantidade_pedidos": 1,
+                  "ticket_medio": 234.8
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token de administrador ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação de administrador necessária."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pedidos/relatorios/produtos": {
+      "get": {
+        "tags": [
+          "RF-006 Pedidos"
+        ],
+        "summary": "Produtos mais vendidos (administrador)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ranking.",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "produto": "Sérum Vitamina C",
+                    "quantidade_vendida": 2
+                  }
+                ]
+              }
+            }
+          },
+          "401": {
+            "description": "Token de administrador ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação de administrador necessária."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cupons": {
+      "get": {
+        "tags": [
+          "RF-007 Cupons"
+        ],
+        "summary": "Listar cupons (READ)",
+        "description": "Público: lista os cupons ativos. Com `incluir_inativos=true` e token de administrador, lista também os desativados.",
+        "parameters": [
+          {
+            "name": "incluir_inativos",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de cupons.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "total": 1,
+                  "cupons": [
+                    {
+                      "id": 11,
+                      "codigo": "NATAL20",
+                      "tipo": "percentual",
+                      "valor": 20.0,
+                      "descricao": "20% de desconto",
+                      "minimo": 100.0,
+                      "limite": 50.0,
+                      "ativo": true,
+                      "criado_em": "2026-12-04T19:02:10"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "incluir_inativos=true sem token de administrador.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação de administrador necessária."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "RF-007 Cupons"
+        ],
+        "summary": "Cadastrar cupom (CREATE)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CupomEntrada"
+              },
+              "example": {
+                "codigo": "NATAL20",
+                "tipo": "percentual",
+                "valor": 20,
+                "minimo": 100,
+                "limite": 50,
+                "ativo": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Cupom criado.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "mensagem": "Cupom cadastrado com sucesso.",
+                  "cupom": {
+                    "id": 11,
+                    "codigo": "NATAL20",
+                    "tipo": "percentual",
+                    "valor": 20.0,
+                    "descricao": "20% de desconto",
+                    "minimo": 100.0,
+                    "limite": 50.0,
+                    "ativo": true,
+                    "criado_em": "2026-12-04T19:02:10"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Código já cadastrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Já existe um cupom com este código."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token de administrador ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação de administrador necessária."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Campos inválidos (validação automática do FastAPI).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroValidacao"
+                },
+                "example": {
+                  "detail": [
+                    {
+                      "type": "string_too_short",
+                      "loc": [
+                        "body",
+                        "endereco"
+                      ],
+                      "msg": "String should have at least 5 characters"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cupons/{cupom_id}": {
+      "parameters": [
+        {
+          "name": "cupom_id",
+          "in": "path",
+          "required": true,
+          "description": "ID do cupom",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "example": 1
+        }
+      ],
+      "get": {
+        "tags": [
+          "RF-007 Cupons"
+        ],
+        "summary": "Detalhar cupom (READ)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cupom encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cupom"
+                },
+                "example": {
+                  "id": 11,
+                  "codigo": "NATAL20",
+                  "tipo": "percentual",
+                  "valor": 20.0,
+                  "descricao": "20% de desconto",
+                  "minimo": 100.0,
+                  "limite": 50.0,
+                  "ativo": true,
+                  "criado_em": "2026-12-04T19:02:10"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token de administrador ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação de administrador necessária."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Cupom inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Cupom não encontrado."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "RF-007 Cupons"
+        ],
+        "summary": "Alterar cupom (UPDATE)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CupomEntrada"
+              },
+              "example": {
+                "codigo": "NATAL20",
+                "tipo": "percentual",
+                "valor": 25,
+                "minimo": 100,
+                "limite": 50,
+                "ativo": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cupom atualizado.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "mensagem": "Cupom atualizado com sucesso.",
+                  "cupom": {
+                    "id": 11,
+                    "codigo": "NATAL20",
+                    "tipo": "percentual",
+                    "valor": 25.0,
+                    "descricao": "25% de desconto",
+                    "minimo": 100.0,
+                    "limite": 50.0,
+                    "ativo": false,
+                    "criado_em": "2026-12-04T19:02:10"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Código já usado por outro cupom.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Já existe um cupom com este código."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token de administrador ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação de administrador necessária."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Cupom inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Cupom não encontrado."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Campos inválidos (validação automática do FastAPI).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroValidacao"
+                },
+                "example": {
+                  "detail": [
+                    {
+                      "type": "string_too_short",
+                      "loc": [
+                        "body",
+                        "endereco"
+                      ],
+                      "msg": "String should have at least 5 characters"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "RF-007 Cupons"
+        ],
+        "summary": "Excluir cupom (DELETE)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Cupom excluído (sem conteúdo)."
+          },
+          "401": {
+            "description": "Token de administrador ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação de administrador necessária."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Cupom inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Cupom não encontrado."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cupons/validar": {
+      "post": {
+        "tags": [
+          "RF-007 Cupons"
+        ],
+        "summary": "Validar cupom para o carrinho",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidarCupomRequest"
+              },
+              "example": {
+                "codigo": "INAUGURA10",
+                "itens": [
+                  {
+                    "produto_id": 1,
+                    "quantidade": 2
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cupom válido.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "valido": true,
+                  "codigo": "INAUGURA10",
+                  "subtotal": 259.8,
+                  "desconto": 25.0,
+                  "total": 234.8,
+                  "mensagem": "Cupom aplicado com sucesso!"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cupom inválido, inativo ou compra abaixo do mínimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Cupom inválido ou inexistente."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Produto do carrinho inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Um ou mais produtos do carrinho não foram encontrados."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Campos inválidos (validação automática do FastAPI).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroValidacao"
+                },
+                "example": {
+                  "detail": [
+                    {
+                      "type": "string_too_short",
+                      "loc": [
+                        "body",
+                        "endereco"
+                      ],
+                      "msg": "String should have at least 5 characters"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/vales-presente": {
+      "get": {
+        "tags": [
+          "RF-008 Vale-Presente"
+        ],
+        "summary": "Listar meus vales-presente (READ)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Vales do cliente autenticado.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "total": 1,
+                  "vales": [
+                    {
+                      "id": 7,
+                      "codigo": "VALE-7KQ2M9XA",
+                      "pedido_id": 31,
+                      "valor": "149.90",
+                      "saldo": "149.90",
+                      "nome_destinatario": "Ana Souza",
+                      "email_destinatario": "ana@exemplo.com",
+                      "mensagem": "Feliz aniversário!",
+                      "metodo_pagamento": "PIX",
+                      "status": "ATIVO",
+                      "validade": "2027-03-07",
+                      "pode_alterar": true,
+                      "criado_em": "2026-12-04T19:10:44"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação necessária."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "RF-008 Vale-Presente"
+        ],
+        "summary": "Comprar vale-presente (CREATE)",
+        "description": "Pagamento simulado (PIX ou CARTAO). O código (VALE- + 8 caracteres, sem O e I) é gerado pelo servidor e a validade é de 90 dias. Os vales automáticos das compras acima de R$ 299,90 são criados pelo checkout.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValePresenteEntrada"
+              },
+              "example": {
+                "valor": 149.9,
+                "nome_destinatario": "Ana Souza",
+                "email_destinatario": "ana@exemplo.com",
+                "mensagem": "Feliz aniversário!",
+                "metodo_pagamento": "PIX"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Vale criado.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "mensagem": "Vale-presente comprado com sucesso.",
+                  "vale": {
+                    "id": 7,
+                    "codigo": "VALE-7KQ2M9XA",
+                    "pedido_id": 31,
+                    "valor": "149.90",
+                    "saldo": "149.90",
+                    "nome_destinatario": "Ana Souza",
+                    "email_destinatario": "ana@exemplo.com",
+                    "mensagem": "Feliz aniversário!",
+                    "metodo_pagamento": "PIX",
+                    "status": "ATIVO",
+                    "validade": "2027-03-07",
+                    "pode_alterar": true,
+                    "criado_em": "2026-12-04T19:10:44"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Forma de pagamento não aceita.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Forma de pagamento inválida ou não aceita."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação necessária."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Campos inválidos (validação automática do FastAPI).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroValidacao"
+                },
+                "example": {
+                  "detail": [
+                    {
+                      "type": "string_too_short",
+                      "loc": [
+                        "body",
+                        "endereco"
+                      ],
+                      "msg": "String should have at least 5 characters"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/vales-presente/{vale_id}": {
+      "parameters": [
+        {
+          "name": "vale_id",
+          "in": "path",
+          "required": true,
+          "description": "ID do vale-presente",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "example": 1
+        }
+      ],
+      "get": {
+        "tags": [
+          "RF-008 Vale-Presente"
+        ],
+        "summary": "Detalhar vale-presente (READ)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Vale encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValePresente"
+                },
+                "example": {
+                  "id": 7,
+                  "codigo": "VALE-7KQ2M9XA",
+                  "pedido_id": 31,
+                  "valor": "149.90",
+                  "saldo": "149.90",
+                  "nome_destinatario": "Ana Souza",
+                  "email_destinatario": "ana@exemplo.com",
+                  "mensagem": "Feliz aniversário!",
+                  "metodo_pagamento": "PIX",
+                  "status": "ATIVO",
+                  "validade": "2027-03-07",
+                  "pode_alterar": true,
+                  "criado_em": "2026-12-04T19:10:44"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação necessária."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Vale inexistente ou de outro cliente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Vale-presente não encontrado."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "RF-008 Vale-Presente"
+        ],
+        "summary": "Alterar destinatário e mensagem (UPDATE)",
+        "description": "Valor e forma de pagamento não mudam. Só vales ATIVOS e ainda não utilizados podem ser alterados.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValePresenteAtualizacao"
+              },
+              "example": {
+                "nome_destinatario": "Beatriz Lima",
+                "email_destinatario": "bia@exemplo.com",
+                "mensagem": null
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Vale atualizado.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "mensagem": "Vale-presente atualizado com sucesso.",
+                  "vale": {
+                    "id": 7,
+                    "codigo": "VALE-7KQ2M9XA",
+                    "pedido_id": 31,
+                    "valor": "149.90",
+                    "saldo": "149.90",
+                    "nome_destinatario": "Beatriz Lima",
+                    "email_destinatario": "bia@exemplo.com",
+                    "mensagem": null,
+                    "metodo_pagamento": "PIX",
+                    "status": "ATIVO",
+                    "validade": "2027-03-07",
+                    "pode_alterar": true,
+                    "criado_em": "2026-12-04T19:10:44"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Vale já utilizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Este vale já foi utilizado e não pode ser alterado."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação necessária."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Vale inexistente ou de outro cliente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Vale-presente não encontrado."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Campos inválidos (validação automática do FastAPI).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroValidacao"
+                },
+                "example": {
+                  "detail": [
+                    {
+                      "type": "string_too_short",
+                      "loc": [
+                        "body",
+                        "endereco"
+                      ],
+                      "msg": "String should have at least 5 characters"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "RF-008 Vale-Presente"
+        ],
+        "summary": "Cancelar vale-presente (DELETE)",
+        "description": "Remove o vale (estorno simulado). Só vales ATIVOS e ainda não utilizados podem ser cancelados.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Vale cancelado e excluído (sem conteúdo)."
+          },
+          "400": {
+            "description": "Vale já utilizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Este vale já foi utilizado e não pode ser cancelado."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação necessária."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Vale inexistente ou de outro cliente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Vale-presente não encontrado."
+                }
+              }
+            }
           }
         }
       }
     }
   },
   "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
     "schemas": {
+      "Erro": {
+        "type": "object",
+        "properties": {
+          "detail": {
+            "type": "string"
+          }
+        }
+      },
+      "ErroValidacao": {
+        "type": "object",
+        "properties": {
+          "detail": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "loc": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "msg": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
       "ProdutoEntrada": {
         "type": "object",
-        "required": ["nome", "preco"],
+        "required": [
+          "nome",
+          "descricao",
+          "preco",
+          "estoque",
+          "categoria",
+          "marca"
+        ],
         "properties": {
           "nome": {
-            "type": "string",
-            "example": "Produto de exemplo"
+            "type": "string"
           },
           "descricao": {
-            "type": "string",
-            "example": "Descrição do produto"
+            "type": "string"
           },
           "preco": {
             "type": "number",
-            "format": "float",
-            "example": 29.90
+            "minimum": 0.01
           },
           "estoque": {
             "type": "integer",
-            "example": 10
+            "minimum": 0
           },
           "categoria": {
-            "type": "string",
-            "example": "Cuidados pessoais"
+            "type": "string"
           },
           "marca": {
+            "type": "string"
+          }
+        }
+      },
+      "ItemCarrinho": {
+        "type": "object",
+        "required": [
+          "produto_id",
+          "quantidade"
+        ],
+        "properties": {
+          "produto_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "quantidade": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "CheckoutRequest": {
+        "type": "object",
+        "required": [
+          "endereco",
+          "itens"
+        ],
+        "properties": {
+          "endereco": {
             "type": "string",
-            "example": "WeBlue"
+            "minLength": 5,
+            "maxLength": 250
+          },
+          "metodo_pagamento": {
+            "type": "string",
+            "enum": [
+              "PIX",
+              "CARTAO"
+            ],
+            "default": "PIX"
+          },
+          "quantidade_parcelas": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6,
+            "default": 1,
+            "description": "PIX aceita somente 1."
+          },
+          "cupom_codigo": {
+            "type": "string",
+            "maxLength": 40,
+            "nullable": true
+          },
+          "itens": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/ItemCarrinho"
+            }
+          }
+        }
+      },
+      "AtualizarPedidoRequest": {
+        "type": "object",
+        "required": [
+          "endereco"
+        ],
+        "properties": {
+          "endereco": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 250
+          }
+        }
+      },
+      "Pedido": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDENTE",
+              "PAGO",
+              "EM_SEPARACAO",
+              "ENVIADO",
+              "ENTREGUE",
+              "CANCELADO"
+            ]
+          },
+          "valor_total": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d{2}$",
+            "example": "149.90"
+          },
+          "valor_subtotal": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d{2}$",
+            "example": "149.90",
+            "nullable": true
+          },
+          "valor_desconto": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d{2}$",
+            "example": "149.90",
+            "nullable": true
+          },
+          "cupom_codigo": {
+            "type": "string",
+            "nullable": true
+          },
+          "endereco": {
+            "type": "string",
+            "nullable": true
+          },
+          "metodo_pagamento": {
+            "type": "string"
+          },
+          "quantidade_parcelas": {
+            "type": "integer"
+          },
+          "pode_alterar": {
+            "type": "boolean"
+          },
+          "criado_em": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "produto_id": {
+                  "type": "integer"
+                },
+                "nome": {
+                  "type": "string"
+                },
+                "quantidade": {
+                  "type": "integer"
+                },
+                "subtotal": {
+                  "type": "string",
+                  "pattern": "^\\d+\\.\\d{2}$",
+                  "example": "149.90"
+                }
+              }
+            }
+          }
+        }
+      },
+      "CupomEntrada": {
+        "type": "object",
+        "required": [
+          "codigo",
+          "tipo",
+          "valor"
+        ],
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]{3,40}$",
+            "description": "Convertido para maiúsculas."
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "percentual",
+              "fixo"
+            ]
+          },
+          "valor": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "description": "Percentual (até 100) ou valor em reais."
+          },
+          "minimo": {
+            "type": "number",
+            "minimum": 0,
+            "default": 0
+          },
+          "limite": {
+            "type": "number",
+            "nullable": true,
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "description": "Desconto máximo em reais (só para percentual)."
+          },
+          "ativo": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
+      "Cupom": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "codigo": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "percentual",
+              "fixo"
+            ]
+          },
+          "valor": {
+            "type": "number"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "minimo": {
+            "type": "number"
+          },
+          "limite": {
+            "type": "number",
+            "nullable": true
+          },
+          "ativo": {
+            "type": "boolean"
+          },
+          "criado_em": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ValidarCupomRequest": {
+        "type": "object",
+        "required": [
+          "codigo",
+          "itens"
+        ],
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "itens": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/ItemCarrinho"
+            }
+          }
+        }
+      },
+      "ValePresenteAtualizacao": {
+        "type": "object",
+        "required": [
+          "nome_destinatario",
+          "email_destinatario"
+        ],
+        "properties": {
+          "nome_destinatario": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "email_destinatario": {
+            "type": "string",
+            "format": "email"
+          },
+          "mensagem": {
+            "type": "string",
+            "maxLength": 300,
+            "nullable": true
+          }
+        }
+      },
+      "ValePresenteEntrada": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ValePresenteAtualizacao"
+          },
+          {
+            "type": "object",
+            "required": [
+              "valor"
+            ],
+            "properties": {
+              "valor": {
+                "type": "number",
+                "minimum": 25,
+                "maximum": 1000
+              },
+              "metodo_pagamento": {
+                "type": "string",
+                "enum": [
+                  "PIX",
+                  "CARTAO"
+                ],
+                "default": "PIX"
+              }
+            }
+          }
+        ]
+      },
+      "ValePresente": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "codigo": {
+            "type": "string",
+            "pattern": "^VALE-[A-HJ-NP-Z2-9]{8}$",
+            "example": "VALE-7KQ2M9XA"
+          },
+          "pedido_id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Pedido que gerou o vale automaticamente; null nos vales comprados avulso."
+          },
+          "valor": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d{2}$",
+            "example": "149.90"
+          },
+          "saldo": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d{2}$",
+            "example": "149.90"
+          },
+          "nome_destinatario": {
+            "type": "string"
+          },
+          "email_destinatario": {
+            "type": "string",
+            "format": "email"
+          },
+          "mensagem": {
+            "type": "string",
+            "nullable": true
+          },
+          "metodo_pagamento": {
+            "type": "string",
+            "enum": [
+              "PIX",
+              "CARTAO"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ATIVO",
+              "USADO",
+              "EXPIRADO"
+            ]
+          },
+          "validade": {
+            "type": "string",
+            "format": "date"
+          },
+          "pode_alterar": {
+            "type": "boolean"
+          },
+          "criado_em": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       }

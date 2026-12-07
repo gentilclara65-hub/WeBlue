@@ -75,6 +75,11 @@ class Pedido(Base):
         nullable=True
     )
 
+    endereco: Mapped[str | None] = mapped_column(
+        String(250),
+        nullable=True
+    )
+
     metodo_pagamento: Mapped[str | None] = mapped_column(
         String(20),
         nullable=True

@@ -1,0 +1,220 @@
+/* ==================================================
+   WEBLUE ADMIN - CUPONS (RF-007)
+================================================== */
+
+.cupons-admin {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 20px 60px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+}
+
+.painel {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: var(--shadow);
+    min-width: 0;
+}
+
+.painel h2 {
+    margin-bottom: 18px;
+    font-size: 1.25rem;
+}
+
+.campos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+}
+
+.campo label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+
+.campo input[type="text"],
+.campo input[type="number"],
+.campo select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    font-size: 1rem;
+    background: var(--white);
+    color: var(--text);
+}
+
+.campo input.valido,
+.campo select.valido {
+    border-color: #1e8e3e;
+}
+
+.campo input.invalido,
+.campo select.invalido {
+    border-color: #c62828;
+}
+
+.campo-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    align-self: center;
+}
+
+.campo-check label {
+    margin: 0;
+}
+
+.campo-check input {
+    width: 18px;
+    height: 18px;
+}
+
+.erro-campo {
+    color: #c62828;
+    font-size: .85rem;
+    min-height: 1.1em;
+    margin-top: 4px;
+}
+
+.acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.botao {
+    border: 0;
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-weight: 700;
+    cursor: pointer;
+    background: var(--primary);
+    color: var(--white);
+}
+
+.botao:hover {
+    background: var(--primary-dark);
+}
+
+.botao.secundario {
+    background: var(--secondary);
+    color: var(--text);
+    border: 1px solid var(--border);
+}
+
+.botao.perigo {
+    background: #c62828;
+}
+
+.botao.pequeno {
+    padding: 6px 10px;
+    font-size: .85rem;
+}
+
+.botao:disabled {
+    opacity: .6;
+    cursor: wait;
+}
+
+.aviso {
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-weight: 600;
+}
+
+.aviso.sucesso {
+    background: #e6f4ea;
+    color: #1e6b34;
+}
+
+.aviso.erro {
+    background: #fdecea;
+    color: #8c1d18;
+}
+
+.aviso[hidden],
+[hidden] {
+    display: none !important;
+}
+
+.estado {
+    color: var(--text-light);
+    padding: 12px 0;
+}
+
+.tabela-rolagem {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 560px;
+}
+
+th,
+td {
+    text-align: left;
+    padding: 12px 10px;
+    border-bottom: 1px solid var(--border);
+}
+
+th {
+    color: var(--white);
+    font-size: .85rem;
+    text-transform: uppercase;
+}
+
+.etiqueta {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+.etiqueta.ativo {
+    background: #e6f4ea;
+    color: #1e6b34;
+}
+
+.etiqueta.inativo {
+    background: #eceff4;
+    color: #5b6578;
+}
+
+.celula-acoes {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+    .topbar {
+        flex-direction: column;
+        gap: 12px;
+        padding: 16px;
+    }
+
+    .topbar nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+    }
+
+    .cupons-admin {
+        padding: 20px 12px 40px;
+    }
+
+    .painel {
+        padding: 16px;
+    }
+}

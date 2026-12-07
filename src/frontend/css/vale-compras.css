@@ -279,3 +279,233 @@ footer {
         font-size: 24px;
     }
 }
+
+
+/* ==================================================
+   GESTÃO DE VALES-PRESENTE (RF-008)
+================================================== */
+
+.gestao-vales {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    margin: 60px 0;
+    align-items: start;
+}
+
+.cartao-form,
+.cartao-lista {
+    background: #fff;
+    border-radius: 18px;
+    padding: 28px;
+    box-shadow: 0 8px 25px rgba(23, 60, 92, 0.08);
+}
+
+.cartao-form h2,
+.cartao-lista h2 {
+    color: #173c5c;
+    margin-bottom: 10px;
+}
+
+.gestao-vales .descricao {
+    color: #4b6880;
+    margin-bottom: 18px;
+}
+
+.gestao-vales .campo {
+    margin-bottom: 14px;
+    border: 0;
+}
+
+.gestao-vales label,
+.gestao-vales legend {
+    display: block;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: #244762;
+}
+
+.gestao-vales input[type="text"],
+.gestao-vales input[type="email"],
+.gestao-vales input[type="number"],
+.gestao-vales textarea {
+    width: 100%;
+    padding: 11px 12px;
+    border: 2px solid #d9e6f0;
+    border-radius: 10px;
+    font-size: 15px;
+    font-family: inherit;
+    color: #183b59;
+}
+
+.gestao-vales .valido {
+    border-color: #1e8e3e !important;
+}
+
+.gestao-vales .invalido {
+    border-color: #c62828 !important;
+}
+
+.erro-campo {
+    color: #c62828;
+    font-size: 13px;
+    min-height: 1.1em;
+    margin-top: 4px;
+}
+
+.contador,
+.dica {
+    color: #6a8296;
+    font-size: 12px;
+    margin-top: 4px;
+}
+
+.opcao-radio {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    margin-right: 18px;
+    font-weight: 600 !important;
+}
+
+.gestao-vales .acoes {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.gestao-vales button.botao-comprar {
+    border: 0;
+    cursor: pointer;
+    font-size: 15px;
+}
+
+.botao-secundario,
+.botao-pequeno {
+    border: 1px solid #c9dceb;
+    background: #f1f7fb;
+    color: #244762;
+    border-radius: 25px;
+    padding: 10px 18px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.botao-pequeno {
+    padding: 7px 14px;
+    font-size: 13px;
+}
+
+.botao-pequeno.perigo {
+    background: #fdecea;
+    border-color: #f3c2bd;
+    color: #8c1d18;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.aviso {
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    font-weight: 700;
+}
+
+.aviso.sucesso {
+    background: #e6f4ea;
+    color: #1e6b34;
+}
+
+.aviso.erro {
+    background: #fdecea;
+    color: #8c1d18;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+.pedir-login {
+    background: #eef6fb;
+    padding: 14px;
+    border-radius: 12px;
+    margin-bottom: 14px;
+}
+
+.pedir-login a {
+    color: #1f7fb5;
+    font-weight: 700;
+}
+
+.estado {
+    color: #4b6880;
+    padding: 8px 0;
+}
+
+.lista-vales {
+    display: grid;
+    gap: 14px;
+}
+
+.vale-item {
+    border: 1px solid #e1ecf4;
+    border-radius: 14px;
+    padding: 16px;
+    background: linear-gradient(135deg, #fffaf0, #ffffff);
+}
+
+.vale-topo {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+
+.vale-codigo {
+    font-family: "Courier New", monospace;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: #173c5c;
+}
+
+.vale-valor {
+    font-size: 20px;
+    font-weight: 800;
+    color: #b8860b;
+}
+
+.vale-item p {
+    font-size: 14px;
+    margin: 4px 0;
+    color: #355670;
+    overflow-wrap: anywhere;
+}
+
+.vale-acoes {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+    .gestao-vales {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 480px) {
+    .cartao-form,
+    .cartao-lista {
+        padding: 18px;
+    }
+
+    .cabecalho nav {
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+}

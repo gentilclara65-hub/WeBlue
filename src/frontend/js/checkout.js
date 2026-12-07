@@ -744,6 +744,19 @@ if (formCheckout) {
                 mensagemSucesso += "\nPagamento: PIX à vista";
             }
 
+            // RF-008: compras acima de R$ 299,90 geram um vale-presente.
+            if (pedido.vale_gerado) {
+                const validade = new Date(
+                    `${pedido.vale_gerado.validade}T00:00:00`
+                ).toLocaleDateString("pt-BR");
+
+                mensagemSucesso +=
+                    "\n\nParabéns! Você ganhou um vale-presente de " +
+                    `${formatarPreco(pedido.vale_gerado.valor)}.` +
+                    `\nCódigo: ${pedido.vale_gerado.codigo}` +
+                    `\nVálido até ${validade}.`;
+            }
+
             alert(mensagemSucesso);
 
             window.location.href = "/pedidos";

@@ -125,7 +125,7 @@ def test_authenticated_checkout_tracks_customer_orders(sales_database_session, s
         },
     )
 
-    assert response.status_code == 200
+    assert response.status_code == 201
     payload = response.json()
     assert payload["pedido"]["status"] == "PAGO"
     assert payload["pedido"]["valor_total"] == "119.80"
@@ -180,7 +180,7 @@ def test_checkout_approves_sale_and_reduces_stock(sales_database_session, sales_
         },
     )
 
-    assert response.status_code == 200
+    assert response.status_code == 201
     payload = response.json()
     assert payload["pedido"]["status"] == "PAGO"
     assert payload["pedido"]["valor_total"] == "99.80"
@@ -288,7 +288,7 @@ def test_checkout_identity_and_history_are_scoped_to_token(
         headers={"Authorization": f"Bearer {criar_token_acesso(outro_cliente.id)}"},
     )
 
-    assert compra.status_code == 200
+    assert compra.status_code == 201
     pedido = sales_database_session.query(Pedido).one()
     assert pedido.cliente_id == cliente_autenticado.id
     assert historico_autenticado.json()["total"] == 1

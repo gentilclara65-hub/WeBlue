@@ -50,6 +50,24 @@ class CheckoutRequest(BaseModel):
         return self
 
 
+class AtualizarPedidoRequest(BaseModel):
+    """Dados que o cliente pode alterar em um pedido (RF-006)."""
+
+    endereco: str = Field(min_length=5, max_length=250)
+
+    @field_validator("endereco")
+    @classmethod
+    def normalizar_endereco(cls, valor: str) -> str:
+        valor = " ".join(valor.split())
+
+        if len(valor) < 5:
+            raise ValueError(
+                "Informe o endereço completo (mínimo de 5 caracteres)."
+            )
+
+        return valor
+
+
 class ResumoPedido(BaseModel):
     """Resumo do pedido gerado na compra."""
 

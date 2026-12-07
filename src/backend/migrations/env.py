@@ -3,6 +3,7 @@ from alembic import context
 from app.database import Base, engine
 from app.models.administrador import Administrador
 from app.models.cliente import Cliente
+from app.models.cupom import Cupom
 from app.models.cliente_versao_autenticacao import ClienteVersaoAutenticacao
 from app.models.item_pedido import ItemPedido
 from app.models.pedido import Pedido
@@ -10,6 +11,7 @@ from app.models.produto import Produto
 from app.models.rate_limit_window import RateLimitWindow
 from app.models.token_recuperacao_senha import TokenRecuperacaoSenha
 from app.models.token_revogado import TokenRevogado
+from app.models.vale_presente import ValePresente
 
 
 target_metadata = Base.metadata

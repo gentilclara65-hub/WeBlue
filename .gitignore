@@ -22,3 +22,4 @@ backup/
 
 .vercel
 .env*
+!.env.example

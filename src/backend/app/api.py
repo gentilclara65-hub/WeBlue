@@ -106,6 +106,10 @@ from .routers.cupons import (
     router as cupons_router
 )
 
+from .routers.vales_presente import (
+    router as vales_presente_router
+)
+
 
 # ============================================================
 # ROUTER PRINCIPAL
@@ -211,4 +215,9 @@ api_router.include_router(
 api_router.include_router(
     cupons_router,
     prefix="/cupons"
+)
+
+api_router.include_router(
+    vales_presente_router,
+    prefix="/vales-presente"
 )

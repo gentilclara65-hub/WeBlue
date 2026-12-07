@@ -157,6 +157,13 @@ Todas as rotas abaixo são prefixadas por `/api`.
 | `POST` | `/produtos/{produto_id}/imagem` | Administrador | Enviar imagem de produto |
 | `POST` | `/pedidos/checkout` | Cliente autenticado | Finalizar compra |
 | `GET` | `/pedidos/me` | Cliente autenticado | Consultar o próprio histórico |
+| `GET` / `PUT` / `DELETE` | `/pedidos/{pedido_id}` | Cliente autenticado (dono) | Detalhar, alterar endereço ou cancelar pedido (RF-006) |
+| `GET` | `/cupons` | Público (`?incluir_inativos=true`: administrador) | Listar cupons ativos (RF-007) |
+| `POST` | `/cupons/validar` | Público | Validar cupom e calcular desconto (RF-007) |
+| `POST` | `/cupons` | Administrador | Cadastrar cupom (RF-007) |
+| `GET` / `PUT` / `DELETE` | `/cupons/{cupom_id}` | Administrador | Detalhar, alterar ou excluir cupom (RF-007) |
+| `POST` / `GET` | `/vales-presente` | Cliente autenticado | Comprar e listar os próprios vales (RF-008). Compras acima de R$ 299,90 no checkout geram automaticamente um vale de R$ 149,90 (90 dias, código `VALE-` + 8 caracteres sem O e I) |
+| `GET` / `PUT` / `DELETE` | `/vales-presente/{vale_id}` | Cliente autenticado (dono) | Detalhar, alterar destinatário ou cancelar vale (RF-008) |
 | `GET` | `/pedidos` | Administrador | Consultar pedidos |
 | `GET` | `/pedidos/estoque` | Administrador | Consultar estoque |
 | `GET` | `/pedidos/relatorios/vendas` | Administrador | Resumo de vendas |
@@ -172,6 +179,40 @@ Authorization: Bearer <access_token>
 ```
 
 O endpoint de cadastro administrativo não é público. Cadastre administradores por um processo controlado no banco; nunca disponibilize uma rota aberta para criação de contas administrativas.
+
+## Exemplos com curl (RF-006, RF-007 e RF-008)
+
+A especificação completa está em [docs/api/swagger.json](./docs/api/swagger.json) (OpenAPI 3.0). Os exemplos usam a URL publicada; troque por `http://localhost:8000` para testar localmente.
+
+```bash
+API=https://weblue-rho.vercel.app/api
+
+# Login do cliente (guarde o access_token)
+curl -s -X POST $API/auth/login -H "Content-Type: application/json"   -d '{"email":"seu@email.com","senha":"SuaSenha@123"}'
+TOKEN=<access_token>
+
+# RF-006: checkout (Create), histórico (Read), alterar endereço (Update) e cancelar (Delete)
+curl -s -X POST $API/pedidos/checkout -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json"   -d '{"itens":[{"produto_id":1,"quantidade":1}],"metodo_pagamento":"PIX","endereco":"Rua das Flores, 123 - Brasília/DF"}'
+curl -s $API/pedidos/me -H "Authorization: Bearer $TOKEN"
+curl -s -X PUT $API/pedidos/1 -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json"   -d '{"endereco":"Av. Central, 500 - Taguatinga/DF"}'
+curl -s -X DELETE $API/pedidos/1 -H "Authorization: Bearer $TOKEN" -o /dev/null -w "%{http_code}
+"   # 204
+
+# RF-007: validar cupom (público) e CRUD de cupons (token de administrador)
+curl -s -X POST $API/cupons/validar -H "Content-Type: application/json" -d '{"codigo":"NATAL20","itens":[{"produto_id":1,"quantidade":2}]}'
+curl -s -X POST $API/cupons -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json"   -d '{"codigo":"VERAO15","tipo":"percentual","valor":15,"minimo":100,"limite":50,"ativo":true}'
+curl -s "$API/cupons?incluir_inativos=true" -H "Authorization: Bearer $ADMIN_TOKEN"
+curl -s -X PUT $API/cupons/11 -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json"   -d '{"codigo":"VERAO15","tipo":"percentual","valor":10,"minimo":100,"limite":50,"ativo":false}'
+curl -s -X DELETE $API/cupons/11 -H "Authorization: Bearer $ADMIN_TOKEN" -o /dev/null -w "%{http_code}
+"  # 204
+
+# RF-008: comprar, listar, alterar destinatário e cancelar vale-presente
+curl -s -X POST $API/vales-presente -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json"   -d '{"valor":150,"nome_destinatario":"Ana Souza","email_destinatario":"ana@exemplo.com","mensagem":"Feliz aniversário!","metodo_pagamento":"PIX"}'
+curl -s $API/vales-presente -H "Authorization: Bearer $TOKEN"
+curl -s -X PUT $API/vales-presente/1 -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json"   -d '{"nome_destinatario":"Beatriz Lima","email_destinatario":"beatriz@exemplo.com","mensagem":"Com carinho"}'
+curl -s -X DELETE $API/vales-presente/1 -H "Authorization: Bearer $TOKEN" -o /dev/null -w "%{http_code}
+"  # 204
+```
 
 ## Checkout, estoque e pagamento
 

@@ -1,4 +1,4 @@
-# RF-006 — Carrinho de Compras e Checkout
+# RF-006 — Carrinho e Checkout (Pedidos)
 
 ## Integrantes
 
@@ -12,38 +12,36 @@
 ## 1. Identificação
 
 - **ID:** RF-006
-- **Título:** Carrinho de compras e finalização do pedido (checkout)
-- **Sistema:** WeBlue — loja virtual de beleza e cuidados pessoais
+- **Título:** Carrinho, checkout e gestão de pedidos do cliente
+- **Tipo:** Requisito funcional
 - **Prioridade:** Alta
 - **Complexidade:** 8 story points
+- **Última atualização:** 04/12/2026
 
 ### a) URL da aplicação (deploy online)
 
-- **Carrinho:** https://weblue-rho.vercel.app/carrinho
-- **Checkout:** https://weblue-rho.vercel.app/checkout
-- **Meus pedidos:** https://weblue-rho.vercel.app/pedidos
-- **Documentação interativa da API:** https://weblue-rho.vercel.app/docs
+- **Deploy:** https://weblue-rho.vercel.app
+- **Telas deste RF:** https://weblue-rho.vercel.app/carrinho · https://weblue-rho.vercel.app/checkout · https://weblue-rho.vercel.app/pedidos
 - **Plataforma:** Vercel (região `gru1`, São Paulo)
-- **Acesso:** público. Para finalizar a compra é preciso criar uma conta em https://weblue-rho.vercel.app/cadastro e entrar.
+- **Acesso:** público. Para testar, crie uma conta em https://weblue-rho.vercel.app/cadastro e faça login.
 
 ### b) Banco de dados online
 
-- **BD:** PostgreSQL no Neon (projeto "WeBlue SITE", região AWS São Paulo)
-- **Link:** ⚠️ PREENCHER com o link do projeto no console do Neon
+- **BD:** PostgreSQL no Neon
+- **Link:** ⚠️ PREENCHER com o link do projeto no console do Neon (`https://console.neon.tech/app/projects/<id-do-projeto>`)
 - **Acesso:** leitura para o professor (prof.edilberto.silva@gmail.com)
-- **Tabelas principais:** `pedidos` e `itens_pedido` (com chaves estrangeiras para `clientes` e `produtos`)
+- **Tabelas principais:** `pedidos`, `itens_pedido` (dependem de `clientes` e `produtos`)
 
 ### c) Repositório GitHub
 
 - **Repositório:** https://github.com/gentilclara65-hub/WeBlue
 - **Branch principal:** `main`
 - **Arquivos deste RF:**
-  - Interface: `src/frontend/carrinho.html`, `src/frontend/checkout.html`, `src/frontend/pedidos.html`
-  - Código da interface: `src/frontend/js/carrinho.js`, `src/frontend/js/checkout.js`, `src/frontend/js/pedidos.js`
-  - API: `src/backend/app/routers/pedidos.py` e `src/backend/app/schemas/pedido.py`
-  - Modelos: `src/backend/app/models/pedido.py` e `src/backend/app/models/item_pedido.py`
-  - Estrutura do banco: migrações `src/backend/migrations/versions/001_baseline.py` e `004_pedido_cupom.py`
-  - Testes: `src/backend/tests/test_sales_flow.py`
+  - Backend: `src/backend/app/routers/pedidos.py`, `src/backend/app/schemas/pedido.py`, `src/backend/app/models/pedido.py`
+  - Frontend: `src/frontend/carrinho.html`, `src/frontend/checkout.html`, `src/frontend/pedidos.html`, `src/frontend/js/pedidos.js`
+  - Banco: `database/rf-006-carrinho-checkout-ddl.sql` e migração `src/backend/migrations/versions/006_vales_endereco.py`
+  - API: `docs/api/swagger.json` (tag **RF-006 Pedidos**)
+  - Testes: `src/backend/tests/test_sales_flow.py`, `src/backend/tests/test_rf006_rf007_rf008.py`
 
 ---
 
@@ -51,249 +49,253 @@
 
 ### 2.1 Descrição
 
-O RF-006 cobre o caminho entre escolher um produto e concluir a compra. Na vitrine, o cliente adiciona produtos ao carrinho. O carrinho fica salvo no próprio navegador (`localStorage`), por isso continua lá mesmo se a página for recarregada ou fechada, e não exige login para ser montado.
+O RF-006 cobre o caminho da compra na WeBlue: o cliente monta o carrinho com os produtos da vitrine, informa o endereço de entrega, escolhe PIX ou cartão (até 6 parcelas sem juros), aplica um cupom de desconto opcional e finaliza a compra. O resultado é um **pedido** gravado no banco com os itens, os valores e o endereço.
 
-Na página do carrinho o cliente vê cada produto com imagem, preço e subtotal, aumenta ou diminui a quantidade, remove itens, aplica um cupom de desconto (RF-007) e escolhe PIX ou cartão. O resumo ao lado mostra quantidade de itens, subtotal, desconto e total, atualizados a cada mudança.
+Na finalização, o servidor não confia nos preços enviados pelo navegador. Ele busca cada produto no banco, confere se está ativo e se há estoque, recalcula subtotal, desconto e total, simula o pagamento e só então baixa o estoque e grava o pedido. Tudo acontece numa única transação: se qualquer etapa falhar, nada é gravado e o estoque não muda.
 
-No checkout, já autenticado, o cliente informa o endereço de entrega, a forma de pagamento e, no cartão, o número de parcelas (1 a 6, sem juros). Ao confirmar, a API busca no banco o preço atual de cada produto, confere o estoque, recalcula o cupom, simula o pagamento, baixa o estoque e grava o pedido e seus itens em uma única transação. O pedido criado aparece na página **Meus pedidos**, e o administrador acompanha os pedidos, o estoque e os relatórios de vendas pelo painel.
+Depois da compra, o cliente acompanha seus pedidos na tela **Meus pedidos**. Enquanto o pedido ainda não saiu para separação (status `PENDENTE` ou `PAGO`), ele pode **corrigir o endereço de entrega** ou **cancelar o pedido**; no cancelamento os produtos voltam ao estoque e o registro é excluído. O administrador consulta todos os pedidos, o estoque e os relatórios de vendas.
 
 ### 2.2 Benefícios para o negócio
 
-- Transforma a visita em venda, com um fluxo curto entre o carrinho e a confirmação.
-- Evita vender o que não existe: o estoque é conferido e baixado na mesma transação do pedido.
-- Protege o faturamento: o preço e o desconto são sempre recalculados pelo servidor.
-- Dá histórico ao cliente e dados ao administrador (pedidos, estoque e produtos mais vendidos).
-- O carrinho salvo no navegador não se perde se o cliente fechar a página antes de comprar.
+- Venda online com preço, desconto e estoque calculados no servidor, sem risco de manipulação no navegador.
+- Estoque sempre correto: baixa atômica na compra e devolução automática no cancelamento.
+- Menos chamados ao atendimento: o próprio cliente corrige o endereço ou cancela antes do envio.
+- Histórico de pedidos por cliente, base para relatórios de faturamento e ticket médio.
+- Parcelamento e cupons aumentam a conversão do carrinho.
 
 ### 2.3 Atores
 
-#### Visitante
+#### Cliente (autenticado)
 
-- **Papel:** montar o carrinho antes de entrar na conta.
-- **Permissões:** Create, Read, Update e Delete **dos itens do carrinho** (no próprio navegador).
-- **Acesso:** `/carrinho`. Ao tentar finalizar, é levado ao login.
-
-#### Cliente autenticado
-
-- **Papel:** finalizar a compra e consultar os próprios pedidos.
-- **Permissões:** Create (pedido) e Read (somente os próprios pedidos), além do CRUD do carrinho.
-- **Acesso:** `/carrinho`, `/checkout` e `/pedidos`.
+- **Papel:** comprar, acompanhar, corrigir o endereço e cancelar os próprios pedidos.
+- **Permissões:** Create, Read, Update, Delete — **somente nos próprios pedidos**.
+- **Acesso:** `/carrinho`, `/checkout`, `/pedidos`.
 
 #### Administrador
 
 - **Papel:** acompanhar vendas e estoque.
-- **Permissões:** Read de todos os pedidos, do estoque e dos relatórios.
-- **Acesso:** painel administrativo (`/admin-produtos`).
+- **Permissões:** Read em todos os pedidos, estoque e relatórios.
+- **Acesso:** `/admin-dashboard` (rotas `/api/pedidos`, `/api/pedidos/estoque`, `/api/pedidos/relatorios/*`).
+
+#### Visitante (não autenticado)
+
+- **Papel:** montar o carrinho (guardado no navegador).
+- **Permissões:** nenhuma na API de pedidos; ao finalizar, é levado ao login.
 
 #### Sistema WeBlue
 
-- **Papel:** validar dados, calcular valores, simular o pagamento, baixar estoque e gravar o pedido.
+- **Papel:** validar o carrinho, recalcular valores, simular o pagamento, controlar o estoque e gravar o pedido.
 
 ### 2.4 Matriz de permissões CRUD
 
-| Operação | Onde acontece | Visitante | Cliente | Administrador |
+| Operação | Endpoint | Cliente | Administrador | Visitante |
 |---|---|:---:|:---:|:---:|
-| Create — adicionar item ao carrinho | Navegador (`localStorage`) | ✅ | ✅ | — |
-| Create — finalizar pedido | `POST /api/pedidos/checkout` | ❌ (401) | ✅ | — |
-| Read — ver carrinho e resumo | Navegador | ✅ | ✅ | — |
-| Read — meus pedidos | `GET /api/pedidos/me` | ❌ (401) | ✅ só os seus | — |
-| Read — todos os pedidos, estoque e relatórios | `GET /api/pedidos`, `/estoque`, `/relatorios/*` | ❌ | ❌ (401) | ✅ |
-| Update — alterar quantidade de um item | Navegador | ✅ | ✅ | — |
-| Delete — remover item do carrinho | Navegador | ✅ | ✅ | — |
+| Create | `POST /api/pedidos/checkout` | ✅ | — | ❌ (401) |
+| Read (meus) | `GET /api/pedidos/me` | ✅ | — | ❌ (401) |
+| Read (detalhe) | `GET /api/pedidos/{id}` | ✅ só os seus (outro → 404) | — | ❌ (401) |
+| Read (todos) | `GET /api/pedidos` | — | ✅ | ❌ (401) |
+| Update | `PUT /api/pedidos/{id}` | ✅ só os seus, se PENDENTE/PAGO | — | ❌ (401) |
+| Delete | `DELETE /api/pedidos/{id}` | ✅ só os seus, se PENDENTE/PAGO | — | ❌ (401) |
 
 ### 2.5 Validações
 
-- Cada item precisa de `produto_id` e `quantidade` maiores que zero; a lista não pode estar vazia.
-- Produto inexistente ou inativo é recusado.
-- A quantidade não pode passar do estoque disponível.
-- Endereço obrigatório, entre 5 e 250 caracteres.
+- Endereço obrigatório, de 5 a 250 caracteres (espaços repetidos são removidos).
+- Carrinho com pelo menos 1 item; cada item com `produto_id` e `quantidade` maiores que zero.
+- Produto precisa existir, estar `ATIVO` e ter estoque para a quantidade pedida (itens repetidos são somados).
 - Forma de pagamento `PIX` ou `CARTAO`; PIX só à vista; cartão de 1 a 6 parcelas.
-- Cupom, quando informado, é validado de novo no servidor (RF-007).
+- Cupom, se informado, precisa existir, estar ativo e respeitar a compra mínima (RF-007).
+- Alteração e cancelamento só para pedidos `PENDENTE` ou `PAGO`.
 
 ---
 
 ## 3. Casos de Uso, Regras de Negócio e Requisitos Não Funcionais
 
-### UC-006 — Comprar produtos pelo carrinho
+### UC-006 — Finalizar compra e gerenciar pedido
 
 **Pré-condições**
 
-- Existe ao menos um produto ativo com estoque.
-- Para finalizar: cliente com conta ativa e autenticado.
+- Cliente com conta ativa e autenticado (token JWT válido).
+- Ao menos um produto ativo com estoque no carrinho.
 
-**Fluxo principal**
+**Fluxo principal — Finalizar compra (Create)**
 
-1. O cliente clica em **Adicionar ao carrinho** em um produto da vitrine; o contador do carrinho no topo aumenta.
-2. Abre **Meu carrinho**; a lista mostra imagem, nome, preço unitário, quantidade e subtotal de cada item.
-3. Usa os botões **+** e **−** para ajustar a quantidade; o resumo é recalculado na hora.
-4. (Opcional) Digita um cupom e clica em **Aplicar**; o desconto aparece no resumo (RF-007).
-5. Escolhe PIX ou cartão e clica em **Continuar para o checkout**.
-6. Se não estiver logado, é levado ao login e volta para o checkout depois de entrar.
-7. No checkout, preenche o endereço, confirma a forma de pagamento e, no cartão, escolhe as parcelas.
-8. Clica em **Finalizar pedido**.
-9. A API valida o token e os dados, busca os preços no banco, confere o estoque e recalcula o cupom.
-10. O pagamento é simulado, o estoque é baixado e o pedido é gravado como `PAGO` com seus itens.
-11. A tela mostra "Compra realizada com sucesso! Pedido nº N" e o carrinho é esvaziado.
-12. O pedido passa a aparecer em **Meus pedidos**.
+1. O cliente adiciona produtos ao carrinho pela vitrine.
+2. Em `/carrinho`, confere quantidades e clica em **Finalizar compra**.
+3. Em `/checkout`, informa o endereço de entrega.
+4. Escolhe PIX ou cartão e, no cartão, o número de parcelas.
+5. Opcionalmente digita um cupom e clica em **Aplicar**; o sistema mostra o desconto (`POST /api/cupons/validar`).
+6. Clica em **Confirmar pedido**; a tela mostra o estado *carregando*.
+7. O sistema valida o token, bloqueia as linhas dos produtos (`SELECT ... FOR UPDATE`) e confere status e estoque.
+8. O sistema recalcula subtotal, desconto e total com os preços do banco e calcula as parcelas.
+9. O sistema simula o pagamento, baixa o estoque e grava o pedido e os itens na mesma transação.
+10. A API responde **201 Created**; a tela mostra o resumo e esvazia o carrinho.
+
+**Fluxo principal — Gerenciar pedido (Read, Update, Delete)**
+
+1. O cliente abre **Meus pedidos** (`GET /api/pedidos/me`).
+2. Clica em **Editar endereço**, corrige o campo (borda verde quando válido) e clica em **Salvar endereço** (`PUT /api/pedidos/{id}` → 200).
+3. Ou clica em **Cancelar pedido** e confirma (`DELETE /api/pedidos/{id}` → 204); o pedido some da lista e o estoque volta.
 
 **Pós-condições**
 
-- Pedido gravado em `pedidos` e itens em `itens_pedido`, com data e hora registradas pelo banco.
-- Estoque de cada produto reduzido na quantidade comprada.
-- Cupom e desconto aplicados guardados no pedido.
+- Pedido gravado em `pedidos` com itens em `itens_pedido`, status `PAGO`, endereço, valores, cupom e parcelas.
+- Estoque dos produtos reduzido na compra e restaurado no cancelamento.
+- Se o total pago for maior que R$ 299,90, um vale-presente de R$ 149,90 é gravado na mesma transação e devolvido em `pedido.vale_gerado` (RF-008).
+- Data e hora de criação registradas pelo banco.
 
 **Fluxos alternativos**
 
-- **FA-01 — Carrinho vazio:** a página mostra "Seu carrinho está vazio. Adicione produtos para continuar." e o checkout não é liberado.
-- **FA-02 — Cliente não autenticado:** a API responde 401 "Autenticação necessária." e a tela leva ao login.
-- **FA-03 — Estoque insuficiente:** 400 "Produto '...' não possui estoque suficiente. Disponível: N".
-- **FA-04 — Estoque mudou durante a compra:** outro cliente comprou antes; 409 "O estoque de '...' foi alterado. Atualize o carrinho e tente novamente."
-- **FA-05 — Produto inativo ou inexistente:** 404 "Produto N não encontrado ou indisponível."
-- **FA-06 — Dados inválidos:** endereço curto, forma de pagamento desconhecida ou PIX parcelado são recusados com 422 e a mensagem do campo.
-- **FA-07 — Cupom inválido ou abaixo do mínimo:** 400 com a mensagem do cupom; o pedido não é criado.
-- **FA-08 — Sessão expirada:** 401 "Token inválido ou expirado."; o token é descartado e o cliente volta ao login.
+- **FA-01 — Não autenticado:** a API responde 401; a tela guarda a página de retorno e leva ao login.
+- **FA-02 — Estoque insuficiente:** 400 com "Produto 'X' não possui estoque suficiente. Disponível: N"; nada é gravado.
+- **FA-03 — Estoque mudou durante a compra:** 409; a transação é desfeita e o cliente atualiza o carrinho.
+- **FA-04 — Cupom inválido ou abaixo do mínimo:** 400 com a mensagem do cupom; o cliente remove ou troca o cupom.
+- **FA-05 — PIX parcelado ou parcelas fora de 1 a 6:** 400 ou 422 com mensagem em português.
+- **FA-06 — Endereço inválido na edição:** a tela mostra a borda vermelha e "O endereço precisa ter pelo menos 5 caracteres."; a API rejeitaria com 422.
+- **FA-07 — Pedido já enviado:** editar ou cancelar responde 400 "Este pedido já está em separação ou foi enviado…"; os botões nem aparecem para esses pedidos.
+- **FA-08 — Pedido de outro cliente:** GET, PUT ou DELETE responde 404 "Pedido não encontrado.", sem revelar que o pedido existe.
+
+### Exemplo
+
+Cliente compra 2 × Sérum Vitamina C (R$ 129,90) com o cupom `INAUGURA10` (10 %, máximo R$ 25,00, mínimo R$ 100,00): subtotal R$ 259,80, desconto R$ 25,00, total **R$ 234,80** no PIX. Depois corrige o endereço para "Av. Central, 200 - Taguatinga/DF" e, por fim, cancela: o estoque do sérum volta ao valor anterior.
 
 ### Regras de negócio
 
-- **RN-01:** O preço de cada item vem sempre do banco no momento do checkout, nunca do navegador.
-- **RN-02:** Só produtos com status `ATIVO` podem ser vendidos.
-- **RN-03:** A venda não pode deixar o estoque negativo; a baixa só acontece se houver saldo.
-- **RN-04:** Pedido, itens e baixa de estoque são gravados juntos; se algo falhar, nada é gravado.
-- **RN-05:** PIX é sempre à vista; cartão aceita de 1 a 6 parcelas sem juros.
-- **RN-06:** Itens repetidos do mesmo produto são somados em uma única linha.
-- **RN-07:** O cliente só vê os próprios pedidos.
-- **RN-08:** O pagamento é simulado; nenhum dado de cartão é gravado.
+- **RN-01:** Preço, desconto e total são sempre calculados no servidor com os dados do banco.
+- **RN-02:** Só produtos `ATIVO` com estoque suficiente podem ser vendidos; itens repetidos são somados antes da conferência.
+- **RN-03:** A baixa de estoque e a gravação do pedido acontecem na mesma transação.
+- **RN-04:** PIX é sempre à vista; cartão aceita de 1 a 6 parcelas sem juros, e a soma das parcelas é exatamente o total.
+- **RN-05:** O cliente só vê, altera e cancela os próprios pedidos.
+- **RN-06:** O endereço só pode ser alterado e o pedido só pode ser cancelado enquanto o status for `PENDENTE` ou `PAGO`.
+- **RN-07:** O cancelamento devolve ao estoque a quantidade de cada item e exclui o pedido.
+- **RN-08:** O pagamento é simulado; nenhum dado de cartão é armazenado.
+- **RN-09:** Compra com total pago acima de R$ 299,90 gera um vale-presente (RF-008); o cancelamento do pedido cancela esse vale, a menos que ele já tenha sido usado, caso em que o pedido não pode ser cancelado.
 
 ### Requisitos não funcionais
 
 - **RNF-01:** Interface responsiva em 320 px, 768 px e 1024 px ou mais.
-- **RNF-02:** Finalização do pedido em menos de 2 segundos.
-- **RNF-03:** Compatível com Chrome, Firefox, Safari e Edge.
-- **RNF-04:** Consistência do estoque com bloqueio das linhas de produto durante a transação.
-- **RNF-05:** Mensagens em português e estados de tela de carregando, erro, vazio e sucesso.
+- **RNF-02:** Resposta da API em menos de 2 segundos para carrinhos de até 20 itens.
+- **RNF-03:** Compatível com Chrome, Firefox, Safari e Edge atuais.
+- **RNF-04:** Consistência: nenhuma venda com estoque negativo, mesmo com compras simultâneas (bloqueio de linha + `UPDATE ... WHERE estoque >= quantidade`).
+- **RNF-05:** Mensagens de erro em português e estados de tela *vazio*, *carregando*, *erro* e *sucesso*.
+- **RNF-06:** Comunicação somente por HTTPS (Vercel).
 
 ---
 
-## 4. Protótipo Funcional
+## 4. Protótipo Funcional (CRUD)
 
-| Operação | Ação na interface | Onde | Resposta |
-|---|---|---|---|
-| Create | **Adicionar ao carrinho** na vitrine | Navegador | item salvo no `localStorage` |
-| Create | **Finalizar pedido** no checkout | `POST /api/pedidos/checkout` | `200` / `400` / `401` / `404` / `409` / `422` |
-| Read | Abrir **Meu carrinho** | Navegador | lista e resumo |
-| Read | Abrir **Meus pedidos** | `GET /api/pedidos/me` | `200` / `401` |
-| Read (admin) | Painel: pedidos, estoque e relatórios | `GET /api/pedidos`, `/api/pedidos/estoque`, `/api/pedidos/relatorios/vendas`, `/api/pedidos/relatorios/produtos` | `200` / `401` |
-| Update | Botões **+** e **−** do item | Navegador | quantidade e totais atualizados |
-| Delete | Botão **Remover** do item | Navegador | item sai da lista |
+**Aplicação:** https://weblue-rho.vercel.app/pedidos (após login)
 
-- **Documentação da API:** as rotas acima estão na documentação interativa gerada pelo FastAPI em https://weblue-rho.vercel.app/docs e em `docs/api/openapi.json`.
-- **Estados de tela:** vazio (carrinho sem itens), carregando (botão muda para "Processando compra..." e fica desativado), erro (mensagem em vermelho), sucesso ("Compra realizada com sucesso! Pedido nº N") e preenchido (lista de itens).
+| Operação | Ação na interface | Método | Endpoint | Status |
+|---|---|---|---|---|
+| Create | Checkout → **Confirmar pedido** | `POST` | `/api/pedidos/checkout` | `201` |
+| Read | Abrir **Meus pedidos** | `GET` | `/api/pedidos/me` | `200` |
+| Read (detalhe) | — (usado pela API) | `GET` | `/api/pedidos/{id}` | `200` / `404` |
+| Update | **Editar endereço** → **Salvar endereço** | `PUT` | `/api/pedidos/{id}` | `200` / `400` / `404` / `422` |
+| Delete | **Cancelar pedido** → confirmar | `DELETE` | `/api/pedidos/{id}` | `204` / `400` / `404` |
 
-**Limitação conhecida:** depois de finalizado, o pedido não pode ser alterado nem cancelado pelo cliente; a alteração e a exclusão existem apenas nos itens do carrinho, antes da compra.
+- **Documentação da API (obrigatória):** `docs/api/swagger.json` (OpenAPI 3.0.3, tag *RF-006 Pedidos*) — cópia em `docs/requisitos/api/swagger.json`. A documentação interativa gerada pelo FastAPI fica em https://weblue-rho.vercel.app/docs.
+- **DDL:** `database/rf-006-carrinho-checkout-ddl.sql`.
+- **Estados de tela:** vazio ("Sua conta ainda não possui pedidos."), carregando ("Carregando pedidos…", botão "Salvando…"), erro (faixa vermelha + borda vermelha no campo), sucesso (faixa verde), preenchido (lista de pedidos).
+- **Testes automatizados:** `test_rf006_crud_completo_do_pedido`, `test_rf006_pedido_de_outro_cliente_responde_404`, `test_rf006_pedido_enviado_nao_pode_ser_alterado`, `test_rf006_endereco_invalido_responde_422`.
 
 ---
 
 ## 5. Arquitetura e Decisões
 
-### 5.1 Diagrama de arquitetura
+### 5.1 Diagrama
 
 ```mermaid
 flowchart LR
-    subgraph Navegador["Navegador do cliente"]
-        C[carrinho.html + carrinho.js]
-        K[checkout.html + checkout.js]
-        P[pedidos.html + pedidos.js]
-        LS[(localStorage<br/>carrinho, cupom,<br/>pagamento)]
-        C <--> LS
-        K <--> LS
+    subgraph Navegador
+        C[carrinho.html<br/>localStorage]
+        K[checkout.html<br/>checkout.js]
+        P[pedidos.html<br/>pedidos.js]
     end
 
-    subgraph Vercel["Vercel — FastAPI (Python)"]
+    subgraph Vercel["Vercel — FastAPI (index.py)"]
         R[routers/pedidos.py]
-        S[schemas/pedido.py<br/>validação Pydantic]
-        A[Autenticação JWT]
-        CP[services/cupons.py]
-        PG[simular_pagamento]
+        S[schemas/pedido.py<br/>Pydantic]
+        CU[services/cupons.py]
+        SEC[services/security.py<br/>JWT]
     end
 
-    DB[(Neon PostgreSQL<br/>produtos · pedidos · itens_pedido)]
+    DB[(Neon PostgreSQL<br/>pedidos · itens_pedido<br/>produtos · cupons)]
 
-    K -- "POST /api/pedidos/checkout (Bearer)" --> R
-    P -- "GET /api/pedidos/me (Bearer)" --> R
-    C -- "POST /api/cupons/validar" --> CP
+    C --> K
+    K -- "POST /api/pedidos/checkout" --> R
+    P -- "GET /me · PUT/DELETE /{id}" --> R
     R --> S
-    R --> A
-    R --> CP
-    R --> PG
+    R --> SEC
+    R --> CU
     R -- "SQLAlchemy (transação)" --> DB
 ```
 
-### 5.2 Fluxo de dados do checkout
+### 5.2 Fluxo de dados (checkout)
 
 ```mermaid
 sequenceDiagram
     actor Cliente
     participant UI as checkout.js
-    participant API as FastAPI
-    participant BD as Neon
+    participant API as FastAPI /api/pedidos
+    participant BD as Neon PostgreSQL
 
-    Cliente->>UI: preenche endereço e pagamento e clica em Finalizar
-    UI->>API: POST /api/pedidos/checkout + token JWT<br/>(itens: produto_id e quantidade)
+    Cliente->>UI: Confirmar pedido
+    UI->>API: POST /checkout (Bearer JWT, itens, endereço, cupom)
     API->>API: valida token e corpo (Pydantic)
     API->>BD: SELECT produtos ... FOR UPDATE
-    BD-->>API: preços e estoque atuais
-    API->>API: calcula subtotal, cupom, total e parcelas
-    API->>API: simula pagamento
-    API->>BD: UPDATE estoque (só se houver saldo)
-    API->>BD: INSERT pedido e itens
+    API->>BD: SELECT cupom
+    API->>API: recalcula subtotal, desconto, parcelas
+    API->>BD: UPDATE produtos SET estoque = estoque - qtd
+    API->>BD: INSERT pedidos, itens_pedido
+    API->>BD: INSERT vales_presente (só se o total > R$ 299,90, RF-008)
     API->>BD: COMMIT
-    API-->>UI: 200 {pedido}
-    UI-->>Cliente: confirmação e carrinho vazio
+    API-->>UI: 201 Created + resumo
+    UI-->>Cliente: mensagem de sucesso
 ```
 
 ### 5.3 Padrão de projeto
 
-Arquitetura em camadas (MVC adaptado a uma API REST): os **modelos** SQLAlchemy representam as tabelas, as **rotas** FastAPI fazem o papel de controlador e os **schemas** Pydantic definem o contrato de entrada. A interface em HTML, CSS e JavaScript é a camada de apresentação e só conversa com a API por HTTP. A divisão permite testar a regra de negócio sem a interface, como fazem os testes de `test_sales_flow.py`.
+Arquitetura em camadas no estilo **MVC adaptado a API**: *Model* (SQLAlchemy em `models/`), *Controller* (routers FastAPI em `routers/`), validação/DTO (Pydantic em `schemas/`), regras reutilizáveis (`services/`) e *View* no navegador (HTML + JavaScript puro consumindo JSON). A separação facilita os testes automatizados, que trocam o banco por SQLite em memória sem mudar o código das rotas.
 
 ### 5.4 Decisões de arquitetura (ADRs)
 
-- **ADR-001 — FastAPI com SQLAlchemy.** Validação automática das entradas, documentação OpenAPI gerada pelo próprio framework e suporte a transações com bloqueio de linha.
-- **ADR-002 — Carrinho no `localStorage`.** O visitante monta o carrinho sem conta e sem chamadas ao servidor; o banco só recebe dados quando a compra é confirmada.
-- **ADR-003 — Preço sempre recalculado no servidor.** O navegador envia apenas `produto_id` e `quantidade`; assim, um preço alterado no navegador não muda o valor cobrado.
-- **ADR-004 — Transação única com `SELECT ... FOR UPDATE`.** Pedido, itens e estoque são gravados juntos e duas compras simultâneas não vendem a mesma unidade.
-- **ADR-005 — Pagamento simulado.** O projeto é acadêmico; a função `simular_pagamento` aceita PIX e cartão sem coletar dados reais, e pode ser trocada por um provedor de pagamento no futuro.
-- **ADR-006 — Neon e Vercel.** PostgreSQL gerenciado e gratuito, deploy automático a cada push na `main` e servidor em São Paulo, perto dos usuários.
+- **ADR-001 — FastAPI + SQLAlchemy.** Validação automática com Pydantic, geração do OpenAPI e boa integração com SQLAlchemy; a equipe já usava Python.
+- **ADR-002 — PostgreSQL no Neon.** Banco gerenciado gratuito, com branches para testes e suporte a `SELECT ... FOR UPDATE`, essencial para o controle de estoque.
+- **ADR-003 — Preços e totais calculados no servidor.** O navegador envia apenas `produto_id` e `quantidade`; isso elimina a manipulação de preço pelo cliente.
+- **ADR-004 — Cancelamento com exclusão física e devolução de estoque.** O guia exige que o registro suma da lista e do banco; a devolução de estoque na mesma transação mantém o saldo correto.
+- **ADR-005 — Deploy na Vercel com `index.py`.** A mesma aplicação FastAPI serve a API e as páginas estáticas, sem CORS entre domínios e com HTTPS automático.
+- **ADR-006 — Migrações com Alembic.** O esquema evolui por revisões versionadas (001 a 006), aplicadas antes do deploy.
 
 ---
 
 ## 6. Segurança (OWASP Top 10)
 
-### Controle 1 — Integridade do preço (A04: Insecure Design)
+### Controle 1 — Controle de acesso por dono do pedido (A01: Broken Access Control / IDOR)
 
-- **Risco:** o cliente alterar o preço ou o total no navegador e pagar menos.
-- **Implementação:** a API aceita só `produto_id` e `quantidade` de cada item. Preço, subtotal, desconto e total são calculados no servidor com os valores do banco; campos extras no corpo da requisição são ignorados.
-- **Teste:** enviamos ao checkout o produto de R$ 399,90 com o cupom KIT15 e acrescentamos ao corpo `"preco": 0.01`, `"preco_unitario": 0.01`, `"valor_total": 1` e `"desconto": 399`. O pedido foi gravado com total de R$ 364,90 e desconto de R$ 35,00, os valores corretos; os campos falsos não tiveram efeito.
+- **Risco:** um cliente trocar o número na URL (`/api/pedidos/43`) e ver, alterar ou cancelar o pedido de outra pessoa.
+- **Implementação:** o id do cliente vem somente do token JWT, nunca do corpo da requisição. Toda rota de detalhe, alteração e exclusão busca o pedido e compara `pedido.cliente_id` com o cliente do token; se não for o dono, responde **404**, como se o pedido não existisse.
+- **Teste:** criamos dois clientes, o primeiro comprou e o segundo tentou `GET`, `PUT` e `DELETE` no pedido do primeiro. As três chamadas retornaram 404 e o pedido continuou intacto. Sem token, a resposta foi 401. Automatizado em `test_rf006_pedido_de_outro_cliente_responde_404`.
 
-### Controle 2 — Autenticação e controle de acesso (A01: Broken Access Control / A07)
+### Controle 2 — Integridade de preço e estoque (A04: Insecure Design)
 
-- **Risco:** alguém finalizar compras sem conta, ver pedidos de outro cliente ou acessar os relatórios do administrador.
-- **Implementação:** checkout e "meus pedidos" exigem um token JWT de cliente válido; o id do cliente vem do token, nunca do corpo. As rotas de pedidos gerais, estoque e relatórios exigem token de administrador.
-- **Teste:** no site publicado, `POST /api/pedidos/checkout` sem token respondeu 401 "Autenticação necessária." e com token forjado respondeu 401 "Token inválido ou expirado."; `GET /api/pedidos/me`, `/api/pedidos` e `/api/pedidos/estoque` sem token responderam 401. Em teste local, o cliente A comprou e viu 1 pedido, enquanto o cliente B viu 0; o token de cliente nas rotas de administrador recebeu 401.
+- **Risco:** alterar o preço no navegador (DevTools) para pagar menos, ou duas compras simultâneas venderem o mesmo último item.
+- **Implementação:** o corpo do checkout não tem campo de preço. O servidor lê o preço do banco, bloqueia as linhas dos produtos durante a transação e baixa o estoque com `UPDATE ... WHERE estoque >= quantidade`; se nenhuma linha for alterada, responde 409 e desfaz tudo.
+- **Teste:** enviamos direto à API um checkout com `"preco": 0.01` e `"valor_total": 0.01` extras no JSON; os campos foram ignorados e o pedido saiu com R$ 129,90, o preço do banco. Pedimos 4 unidades (duas linhas de 2) de um produto com estoque 3: resposta 400 e estoque inalterado (`test_checkout_sums_repeated_products_before_checking_stock`). Simulamos falha ao gravar um item: resposta 500 e nem o pedido nem a baixa de estoque ficaram no banco (`test_checkout_rolls_back_stock_and_order_when_item_insert_fails`).
 
-### Controle 3 — Validação de entrada e SQL Injection (A03: Injection)
+### Controle 3 — Prevenção de SQL Injection (A03: Injection)
 
-- **Risco:** dados malformados ou comandos SQL no formulário corromperem o banco.
-- **Implementação:** o corpo é validado com Pydantic (tipos, tamanhos, quantidade maior que zero, forma de pagamento conhecida) e todas as consultas usam o SQLAlchemy com parâmetros, sem montar SQL com texto do usuário.
-- **Teste:** no site publicado, quantidade `-5` respondeu 422. Em teste local, endereço com 3 caracteres, forma de pagamento `BOLETO` e PIX em 3 parcelas responderam 422. Um endereço com `'); DROP TABLE pedidos; --` foi aceito apenas como texto: o pedido foi criado normalmente e a tabela `pedidos` continuou com todos os registros.
+- **Risco:** texto malicioso no endereço ou no cupom alterar comandos SQL.
+- **Implementação:** todo acesso ao banco passa pelo SQLAlchemy com parâmetros vinculados (*bound parameters*); nenhuma consulta é montada concatenando texto do usuário.
+- **Teste:** editamos o endereço para `Rua A'); DROP TABLE pedidos; --`. O texto foi gravado literalmente como endereço, a tabela continuou existindo e a listagem seguiu funcionando. No cupom, `' OR '1'='1` retornou "Cupom inválido ou inexistente."
 
 ### Controle 4 — Prevenção de XSS (A03: Injection)
 
-- **Risco:** um nome de produto ou dado salvo no navegador conter HTML/JavaScript que execute na página.
-- **Implementação:** `carrinho.js`, `checkout.js` e `pedidos.js` montam a tela com `createElement` e `textContent`; nenhum desses arquivos usa `innerHTML`.
-- **Teste:** no site publicado, gravamos no carrinho um item com o nome `<img src=x onerror="...">Kit` e um endereço com `<script>`, e recarregamos a página. O nome apareceu escrito literalmente, nenhum script rodou e não foi criado nenhum elemento `img` ou `script` com o conteúdo injetado.
+- **Risco:** um endereço como `<img src=x onerror=alert(1)>` executar JavaScript na tela de pedidos.
+- **Implementação:** `pedidos.js` monta a tela com `document.createElement` e `textContent`; nenhum dado da API entra em `innerHTML`.
+- **Teste:** salvamos o endereço `<script>alert('XSS')</script>`. A tela mostrou o texto literalmente e nenhum alerta foi executado; no DevTools, o conteúdo aparece como nó de texto, não como elemento.
 
-### Controle 5 — Dados de pagamento e consistência do estoque (A04 / A08)
+### Controle 5 — Autenticação com JWT (A07: Identification and Authentication Failures)
 
-- **Risco:** guardar número de cartão no banco ou vender a mesma unidade para duas pessoas.
-- **Implementação:** o número do cartão não é gravado (a tabela `pedidos` não tem coluna para ele); a baixa de estoque usa `UPDATE ... WHERE estoque >= quantidade` dentro da transação e desfaz tudo se falhar.
-- **Teste:** com estoque de 8 unidades, um pedido de 50 respondeu 400 "Produto 'Kit' não possui estoque suficiente. Disponível: 8" e o estoque não mudou. As colunas da tabela `pedidos` no Neon foram conferidas e não há campo de cartão.
+- **Risco:** chamar a API de pedidos sem login, com token forjado ou com um token de quem já saiu da conta.
+- **Implementação:** todas as rotas de pedidos exigem `Authorization: Bearer <JWT>` assinado com `JWT_SECRET_KEY`, guardada nas variáveis de ambiente da Vercel (o `.env` está no `.gitignore`). Tokens revogados no logout ficam na tabela `tokens_revogados` e passam a ser recusados.
+- **Teste:** `GET /api/pedidos/me` sem token e com os 3 últimos caracteres do token trocados retornaram 401. O teste automatizado `test_revoked_access_token_is_rejected_from_another_session` confirma que um token revogado recebe 401 mesmo em outra sessão do banco.

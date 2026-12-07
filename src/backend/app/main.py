@@ -423,6 +423,25 @@ def pagina_admin_produtos():
 
 
 # ============================================================
+# CUPONS - ADMINISTRADOR (RF-007)
+# ============================================================
+
+@app.get(
+    "/admin-cupons",
+    include_in_schema=False,
+)
+@app.get(
+    "/admin-cupons.html",
+    include_in_schema=False,
+)
+def pagina_admin_cupons():
+
+    return FileResponse(
+        FRONTEND_DIR / "admin-cupons.html"
+    )
+
+
+# ============================================================
 # DASHBOARD ADMINISTRATIVO
 # ============================================================
 
