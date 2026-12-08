@@ -214,6 +214,28 @@ curl -s -X DELETE $API/vales-presente/1 -H "Authorization: Bearer $TOKEN" -o /de
 "  # 204
 ```
 
+## Exemplos com curl (RF-FINAL01 e RF-FINAL02)
+
+```bash
+API=https://weblue-rho.vercel.app/api
+TOKEN="<access_token do login>"
+
+# RF-FINAL01: avaliações (Create, Read, Update, Delete)
+curl -s -X POST $API/avaliacoes -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json"   -d '{"produto_id":9,"nota":5,"comentario":"Textura leve e absorve rápido."}'
+curl -s $API/avaliacoes -H "Authorization: Bearer $TOKEN"
+curl -s -X PUT $API/avaliacoes/1 -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json"   -d '{"nota":3,"comentario":"Mudei de ideia."}'
+curl -s -X DELETE $API/avaliacoes/1 -H "Authorization: Bearer $TOKEN"
+curl -s $API/avaliacoes/produto/9   # público: avaliações e média do produto
+
+# RF-FINAL02: favoritos (Create, Read, Update, Delete)
+curl -s -X POST $API/favoritos -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json"   -d '{"produto_id":6,"observacao":"Presente de aniversário"}'
+curl -s $API/favoritos -H "Authorization: Bearer $TOKEN"
+curl -s -X PUT $API/favoritos/1 -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json"   -d '{"observacao":"Comprar no mês que vem"}'
+curl -s -X DELETE $API/favoritos/1 -H "Authorization: Bearer $TOKEN"
+```
+
+Telas: `/avaliacoes` e `/favoritos`. Documentação: `docs/requisitos/RF-FINAL01-avaliacoes-produtos.md` e `RF-FINAL02-favoritos.md`.
+
 ## Checkout, estoque e pagamento
 
 O checkout consolida quantidades repetidas do mesmo produto, bloqueia as linhas de produto durante a transação e baixa o estoque com uma condição que impede saldo negativo. O pedido, seus itens e a atualização de estoque são confirmados juntos; falhas causam rollback. Os identificadores de pedido e itens são gerados pelo banco.
