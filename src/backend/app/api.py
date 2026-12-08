@@ -110,6 +110,14 @@ from .routers.vales_presente import (
     router as vales_presente_router
 )
 
+from .routers.avaliacoes import (
+    router as avaliacoes_router
+)
+
+from .routers.favoritos import (
+    router as favoritos_router
+)
+
 
 # ============================================================
 # ROUTER PRINCIPAL
@@ -220,4 +228,14 @@ api_router.include_router(
 api_router.include_router(
     vales_presente_router,
     prefix="/vales-presente"
+)
+
+api_router.include_router(
+    avaliacoes_router,
+    prefix="/avaliacoes"
+)
+
+api_router.include_router(
+    favoritos_router,
+    prefix="/favoritos"
 )

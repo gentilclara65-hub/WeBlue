@@ -218,6 +218,56 @@ def pagina_vale_compras():
 
 
 # ============================================================
+# PÁGINA DE AVALIAÇÕES (RF-FINAL01)
+# ============================================================
+
+@app.get(
+    "/avaliacoes",
+    include_in_schema=False,
+)
+@app.get(
+    "/avaliacoes.html",
+    include_in_schema=False,
+)
+def pagina_avaliacoes():
+
+    arquivo = FRONTEND_DIR / "avaliacoes.html"
+
+    if not arquivo.exists():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Página de avaliações não encontrada."
+        )
+
+    return FileResponse(arquivo)
+
+
+# ============================================================
+# PÁGINA DE FAVORITOS (RF-FINAL02)
+# ============================================================
+
+@app.get(
+    "/favoritos",
+    include_in_schema=False,
+)
+@app.get(
+    "/favoritos.html",
+    include_in_schema=False,
+)
+def pagina_favoritos():
+
+    arquivo = FRONTEND_DIR / "favoritos.html"
+
+    if not arquivo.exists():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Página de favoritos não encontrada."
+        )
+
+    return FileResponse(arquivo)
+
+
+# ============================================================
 # PÁGINA INICIAL
 # ============================================================
 
