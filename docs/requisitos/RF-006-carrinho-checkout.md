@@ -28,7 +28,7 @@
 ### b) Banco de dados online
 
 - **BD:** PostgreSQL no Neon
-- **Link:** ⚠️ PREENCHER com o link do projeto no console do Neon (`https://console.neon.tech/app/projects/<id-do-projeto>`)
+- **Link:** https://console.neon.tech/app/projects/fancy-bonus-97806337
 - **Acesso:** leitura para o professor (prof.edilberto.silva@gmail.com)
 - **Tabelas principais:** `pedidos`, `itens_pedido` (dependem de `clientes` e `produtos`)
 

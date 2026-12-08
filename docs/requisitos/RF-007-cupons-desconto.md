@@ -25,12 +25,14 @@
 - **Vitrine de cupons (pública):** https://weblue-rho.vercel.app/cupons
 - **Aplicação no checkout:** https://weblue-rho.vercel.app/checkout
 - **Plataforma:** Vercel (região `gru1`)
-- **Credenciais de teste do administrador:** ⚠️ PREENCHER — e-mail e senha de uma conta de administrador criada só para a correção (login em https://weblue-rho.vercel.app/admin-login). Não use a senha de uma conta real.
+- **Credenciais de teste do administrador** (conta criada só para a correção; login em https://weblue-rho.vercel.app/admin-login):
+  - **E-mail:** `professor@weblue.com`
+  - **Senha:** `7XDLLqFytVGW`
 
 ### b) Banco de dados online
 
 - **BD:** PostgreSQL no Neon
-- **Link:** ⚠️ PREENCHER com o link do projeto no console do Neon (`https://console.neon.tech/app/projects/<id-do-projeto>`)
+- **Link:** https://console.neon.tech/app/projects/fancy-bonus-97806337
 - **Acesso:** leitura para o professor (prof.edilberto.silva@gmail.com)
 - **Tabela principal:** `cupons` (o código aplicado fica gravado em `pedidos.cupom_codigo`)
 
