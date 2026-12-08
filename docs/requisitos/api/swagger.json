@@ -3,7 +3,7 @@
   "info": {
     "title": "API WeBlue",
     "description": "API da loja virtual WeBlue (FastAPI + PostgreSQL/Neon).\n\nInclui o CRUD completo de RF-006 (Pedidos), RF-007 (Cupons de desconto) e RF-008 (Vale-presente).\n\nRotas de cliente usam o token de `POST /api/auth/login`; rotas de administrador usam o token de `POST /api/admin/auth/login`. Envie no cabeçalho `Authorization: Bearer <token>`. Nenhum token real aparece neste documento.",
-    "version": "1.2.0"
+    "version": "1.3.0"
   },
   "servers": [
     {
@@ -51,6 +51,14 @@
     {
       "name": "Sistema",
       "description": "Verificação de saúde da API e do banco."
+    },
+    {
+      "name": "Avaliações",
+      "description": "RF-FINAL01: avaliação de produtos pelo cliente."
+    },
+    {
+      "name": "Favoritos",
+      "description": "RF-FINAL02: lista de produtos favoritos do cliente."
     }
   ],
   "paths": {
@@ -2646,6 +2654,887 @@
           }
         }
       }
+    },
+    "/api/avaliacoes": {
+      "post": {
+        "tags": [
+          "Avaliações"
+        ],
+        "summary": "Avaliar produto",
+        "operationId": "criar_avaliacao",
+        "description": "Cria a avaliação (nota de 1 a 5 e comentário opcional) do cliente autenticado para um produto ativo. Cada cliente avalia um produto uma única vez.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvaliacaoEntrada"
+              },
+              "example": {
+                "produto_id": 9,
+                "nota": 5,
+                "comentario": "Textura leve e absorve rápido."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Avaliação criada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvaliacaoCriada"
+                },
+                "example": {
+                  "mensagem": "Avaliação registrada com sucesso.",
+                  "avaliacao": {
+                    "id": 12,
+                    "produto_id": 9,
+                    "produto_nome": "Sérum Facial Hidratante",
+                    "nota": 5,
+                    "comentario": "Textura leve e absorve rápido.",
+                    "criado_em": "2026-12-08T09:14:02",
+                    "atualizado_em": "2026-12-08T09:14:02"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Produto já avaliado por este cliente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Você já avaliou este produto. Edite a avaliação existente."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação necessária."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Produto inexistente ou inativo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Produto não encontrado."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Campos inválidos (validação automática do FastAPI).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroValidacao"
+                },
+                "example": {
+                  "detail": [
+                    {
+                      "type": "less_than_equal",
+                      "loc": [
+                        "body",
+                        "nota"
+                      ],
+                      "msg": "Input should be less than or equal to 5"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Avaliações"
+        ],
+        "summary": "Listar minhas avaliações",
+        "operationId": "listar_avaliacoes",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Avaliações do cliente autenticado, da mais recente para a mais antiga.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvaliacaoLista"
+                },
+                "example": {
+                  "total": 1,
+                  "avaliacoes": [
+                    {
+                      "id": 12,
+                      "produto_id": 9,
+                      "produto_nome": "Sérum Facial Hidratante",
+                      "nota": 5,
+                      "comentario": "Textura leve e absorve rápido.",
+                      "criado_em": "2026-12-08T09:14:02",
+                      "atualizado_em": "2026-12-08T09:14:02"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação necessária."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/avaliacoes/{avaliacao_id}": {
+      "get": {
+        "tags": [
+          "Avaliações"
+        ],
+        "summary": "Detalhar avaliação",
+        "operationId": "detalhar_avaliacao",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "avaliacao_id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador da avaliação.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Avaliação encontrada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Avaliacao"
+                },
+                "example": {
+                  "id": 12,
+                  "produto_id": 9,
+                  "produto_nome": "Sérum Facial Hidratante",
+                  "nota": 5,
+                  "comentario": "Textura leve e absorve rápido.",
+                  "criado_em": "2026-12-08T09:14:02",
+                  "atualizado_em": "2026-12-08T09:14:02"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação necessária."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Avaliação inexistente ou de outro cliente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Avaliação não encontrada."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Avaliações"
+        ],
+        "summary": "Alterar avaliação",
+        "operationId": "atualizar_avaliacao",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "avaliacao_id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador da avaliação.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvaliacaoAtualizacao"
+              },
+              "example": {
+                "nota": 3,
+                "comentario": "Mudei de ideia."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Avaliação atualizada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvaliacaoCriada"
+                },
+                "example": {
+                  "mensagem": "Avaliação atualizada com sucesso.",
+                  "avaliacao": {
+                    "id": 12,
+                    "produto_id": 9,
+                    "produto_nome": "Sérum Facial Hidratante",
+                    "nota": 3,
+                    "comentario": "Mudei de ideia.",
+                    "criado_em": "2026-12-08T09:14:02",
+                    "atualizado_em": "2026-12-08T09:14:02"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação necessária."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Avaliação inexistente ou de outro cliente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Avaliação não encontrada."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Campos inválidos (validação automática do FastAPI).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroValidacao"
+                },
+                "example": {
+                  "detail": [
+                    {
+                      "type": "less_than_equal",
+                      "loc": [
+                        "body",
+                        "nota"
+                      ],
+                      "msg": "Input should be less than or equal to 5"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Avaliações"
+        ],
+        "summary": "Excluir avaliação",
+        "operationId": "excluir_avaliacao",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "avaliacao_id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador da avaliação.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Avaliação excluída (sem conteúdo)."
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação necessária."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Avaliação inexistente ou de outro cliente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Avaliação não encontrada."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/avaliacoes/produto/{produto_id}": {
+      "get": {
+        "tags": [
+          "Avaliações"
+        ],
+        "summary": "Listar avaliações de um produto",
+        "operationId": "listar_avaliacoes_do_produto",
+        "description": "Rota pública: lista todas as avaliações de um produto ativo e a nota média.",
+        "parameters": [
+          {
+            "name": "produto_id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador do produto.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Avaliações do produto e média.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvaliacoesDoProduto"
+                },
+                "example": {
+                  "produto_id": 9,
+                  "produto_nome": "Sérum Facial Hidratante",
+                  "total": 1,
+                  "media": 5.0,
+                  "avaliacoes": [
+                    {
+                      "id": 12,
+                      "produto_id": 9,
+                      "produto_nome": "Sérum Facial Hidratante",
+                      "nota": 5,
+                      "comentario": "Textura leve e absorve rápido.",
+                      "criado_em": "2026-12-08T09:14:02",
+                      "atualizado_em": "2026-12-08T09:14:02"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Produto inexistente ou inativo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Produto não encontrado."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/favoritos": {
+      "post": {
+        "tags": [
+          "Favoritos"
+        ],
+        "summary": "Favoritar produto",
+        "operationId": "criar_favorito",
+        "description": "Adiciona um produto ativo à lista de favoritos do cliente autenticado. Um produto não pode ser favoritado duas vezes.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FavoritoEntrada"
+              },
+              "example": {
+                "produto_id": 6,
+                "observacao": "Presente de aniversário"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Favorito criado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoritoCriado"
+                },
+                "example": {
+                  "mensagem": "Produto adicionado aos favoritos.",
+                  "favorito": {
+                    "id": 5,
+                    "produto_id": 6,
+                    "produto_nome": "Colônia Infantil",
+                    "produto_preco": "69.90",
+                    "produto_imagem_url": "/img/produtos/produto-6-colonia-infantil.jpg",
+                    "observacao": "Presente de aniversário",
+                    "criado_em": "2026-12-08T09:20:31",
+                    "atualizado_em": "2026-12-08T09:20:31"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Produto já está nos favoritos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Este produto já está nos seus favoritos."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação necessária."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Produto inexistente ou inativo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Produto não encontrado."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Campos inválidos (validação automática do FastAPI).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroValidacao"
+                },
+                "example": {
+                  "detail": [
+                    {
+                      "type": "less_than_equal",
+                      "loc": [
+                        "body",
+                        "nota"
+                      ],
+                      "msg": "Input should be less than or equal to 5"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Favoritos"
+        ],
+        "summary": "Listar meus favoritos",
+        "operationId": "listar_favoritos",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Favoritos do cliente autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoritoLista"
+                },
+                "example": {
+                  "total": 1,
+                  "favoritos": [
+                    {
+                      "id": 5,
+                      "produto_id": 6,
+                      "produto_nome": "Colônia Infantil",
+                      "produto_preco": "69.90",
+                      "produto_imagem_url": "/img/produtos/produto-6-colonia-infantil.jpg",
+                      "observacao": "Presente de aniversário",
+                      "criado_em": "2026-12-08T09:20:31",
+                      "atualizado_em": "2026-12-08T09:20:31"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação necessária."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/favoritos/{favorito_id}": {
+      "get": {
+        "tags": [
+          "Favoritos"
+        ],
+        "summary": "Detalhar favorito",
+        "operationId": "detalhar_favorito",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "favorito_id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador do favorito.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Favorito encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Favorito"
+                },
+                "example": {
+                  "id": 5,
+                  "produto_id": 6,
+                  "produto_nome": "Colônia Infantil",
+                  "produto_preco": "69.90",
+                  "produto_imagem_url": "/img/produtos/produto-6-colonia-infantil.jpg",
+                  "observacao": "Presente de aniversário",
+                  "criado_em": "2026-12-08T09:20:31",
+                  "atualizado_em": "2026-12-08T09:20:31"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação necessária."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Favorito inexistente ou de outro cliente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Favorito não encontrado."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Favoritos"
+        ],
+        "summary": "Alterar observação do favorito",
+        "operationId": "atualizar_favorito",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "favorito_id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador do favorito.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FavoritoAtualizacao"
+              },
+              "example": {
+                "observacao": "Comprar no mês que vem"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Favorito atualizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoritoCriado"
+                },
+                "example": {
+                  "mensagem": "Favorito atualizado com sucesso.",
+                  "favorito": {
+                    "id": 5,
+                    "produto_id": 6,
+                    "produto_nome": "Colônia Infantil",
+                    "produto_preco": "69.90",
+                    "produto_imagem_url": "/img/produtos/produto-6-colonia-infantil.jpg",
+                    "observacao": "Comprar no mês que vem",
+                    "criado_em": "2026-12-08T09:20:31",
+                    "atualizado_em": "2026-12-08T09:20:31"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação necessária."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Favorito inexistente ou de outro cliente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Favorito não encontrado."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Campos inválidos (validação automática do FastAPI).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroValidacao"
+                },
+                "example": {
+                  "detail": [
+                    {
+                      "type": "less_than_equal",
+                      "loc": [
+                        "body",
+                        "nota"
+                      ],
+                      "msg": "Input should be less than or equal to 5"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Favoritos"
+        ],
+        "summary": "Remover dos favoritos",
+        "operationId": "excluir_favorito",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "favorito_id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador do favorito.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Favorito removido (sem conteúdo)."
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Autenticação necessária."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Favorito inexistente ou de outro cliente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "detail": "Favorito não encontrado."
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3531,6 +4420,224 @@
         },
         "type": "object",
         "title": "LogoutRequest"
+      },
+      "AvaliacaoAtualizacao": {
+        "type": "object",
+        "properties": {
+          "nota": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "example": 3
+          },
+          "comentario": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true,
+            "example": "Mudei de ideia."
+          }
+        },
+        "required": [
+          "nota"
+        ]
+      },
+      "AvaliacaoEntrada": {
+        "type": "object",
+        "properties": {
+          "produto_id": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 9
+          },
+          "nota": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "example": 5
+          },
+          "comentario": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true,
+            "example": "Textura leve e absorve rápido."
+          }
+        },
+        "required": [
+          "produto_id",
+          "nota"
+        ]
+      },
+      "Avaliacao": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "produto_id": {
+            "type": "integer"
+          },
+          "produto_nome": {
+            "type": "string",
+            "nullable": true
+          },
+          "nota": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "comentario": {
+            "type": "string",
+            "nullable": true
+          },
+          "criado_em": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "atualizado_em": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AvaliacaoCriada": {
+        "type": "object",
+        "properties": {
+          "mensagem": {
+            "type": "string"
+          },
+          "avaliacao": {
+            "$ref": "#/components/schemas/Avaliacao"
+          }
+        }
+      },
+      "AvaliacaoLista": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "avaliacoes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Avaliacao"
+            }
+          }
+        }
+      },
+      "AvaliacoesDoProduto": {
+        "type": "object",
+        "properties": {
+          "produto_id": {
+            "type": "integer"
+          },
+          "produto_nome": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "media": {
+            "type": "number",
+            "nullable": true
+          },
+          "avaliacoes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Avaliacao"
+            }
+          }
+        }
+      },
+      "FavoritoAtualizacao": {
+        "type": "object",
+        "properties": {
+          "observacao": {
+            "type": "string",
+            "maxLength": 200,
+            "nullable": true,
+            "example": "Comprar no mês que vem"
+          }
+        }
+      },
+      "FavoritoEntrada": {
+        "type": "object",
+        "properties": {
+          "produto_id": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 6
+          },
+          "observacao": {
+            "type": "string",
+            "maxLength": 200,
+            "nullable": true,
+            "example": "Presente de aniversário"
+          }
+        },
+        "required": [
+          "produto_id"
+        ]
+      },
+      "Favorito": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "produto_id": {
+            "type": "integer"
+          },
+          "produto_nome": {
+            "type": "string",
+            "nullable": true
+          },
+          "produto_preco": {
+            "type": "string",
+            "nullable": true,
+            "example": "69.90"
+          },
+          "produto_imagem_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "observacao": {
+            "type": "string",
+            "nullable": true
+          },
+          "criado_em": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "atualizado_em": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FavoritoCriado": {
+        "type": "object",
+        "properties": {
+          "mensagem": {
+            "type": "string"
+          },
+          "favorito": {
+            "$ref": "#/components/schemas/Favorito"
+          }
+        }
+      },
+      "FavoritoLista": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "favoritos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Favorito"
+            }
+          }
+        }
       }
     }
   }
