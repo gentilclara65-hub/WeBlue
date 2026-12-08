@@ -199,14 +199,18 @@ POST /api/favoritos
 | Update | **Editar observação** e **Salvar alterações** | `PUT` | `/api/favoritos/{id}` | `200` (`401`, `404`, `422`) |
 | Delete | **Remover** e **Sim, remover** | `DELETE` | `/api/favoritos/{id}` | `204` (`401`, `404`) |
 
-**Roteiro de teste para o professor:**
-1. Acessar https://weblue-rho.vercel.app/cadastro, criar uma conta de cliente e entrar.
-2. Abrir `/favoritos`, escolher um produto e **Adicionar aos favoritos** (Create). Conferir a linha na tabela `favoritos` no Neon.
-3. Recarregar a página: o favorito continua na lista (Read e persistência).
-4. Clicar em **Editar observação**, mudar o texto e salvar (Update). Conferir o novo valor no banco.
-5. Clicar em **Remover** e confirmar (Delete). Conferir que a linha sumiu do banco.
-6. Tentar adicionar o mesmo produto duas vezes: a tela mostra o erro em português.
+**Roteiro de teste para o professor — RF-FINAL02**
 
+1. Acessar a página de [Favoritos](https://weblue-rho.vercel.app/favoritos).
+2. Na página de favoritos, acessar a opção de entrar ou criar uma conta. Caso ainda não tenha cadastro, utilizar a página de [Cadastro](https://weblue-rho.vercel.app/cadastro).
+3. Criar uma conta de cliente ou entrar utilizando uma conta já existente.
+4. Após realizar o login, voltar para a página de [Favoritos](https://weblue-rho.vercel.app/favoritos).
+5. Atualizar a página para carregar as informações da conta e habilitar as funcionalidades de favoritos.
+6. Escolher um produto e clicar em **Adicionar aos favoritos** (Create). Conferir a inclusão do registro na tabela `favoritos` no banco de dados Neon.
+7. Recarregar a página e verificar se o produto continua na lista de favoritos (Read e persistência).
+8. Clicar em **Editar observação**, alterar o texto e salvar (Update). Conferir se o novo valor foi atualizado no banco de dados.
+9. Clicar em **Remover** e confirmar a exclusão (Delete). Conferir se o registro foi removido do banco de dados.
+10. Tentar adicionar o mesmo produto aos favoritos novamente. Verificar se a tela apresenta uma mensagem de erro em português, informando que o produto já está nos favoritos.
 **Documentação da API (obrigatória):** `docs/api/swagger.json` (OpenAPI 3.0, tag **Favoritos**), válido no editor https://editor.swagger.io.
 
 ---
