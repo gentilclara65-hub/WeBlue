@@ -6,7 +6,23 @@ O repositório reúne uma aplicação web com frontend em HTML, CSS e JavaScript
 
 **Site publicado:** https://weblue-rho.vercel.app
 
-> **Estado do projeto:** cadastro, autenticação de clientes e administradores, catálogo, área administrativa, checkout e recuperação de senha estão implementados. O pagamento é simulado; não use dados reais de cartão nem considere a aplicação pronta para processar vendas reais.
+> **Estado do projeto:** cadastro, autenticação de clientes e administradores, catálogo, área administrativa, carrinho e checkout, cupons de desconto, vale-presente, avaliações de produtos, favoritos e recuperação de senha estão implementados. O pagamento é simulado; não use dados reais de cartão nem considere a aplicação pronta para processar vendas reais.
+
+## Requisitos documentados
+
+| Requisito | Documento | Tela |
+|---|---|---|
+| RF-001 — Cadastro de cliente | [documento](./docs/requisitos/RF-001-cadastro-cliente.md) | [/cadastro](https://weblue-rho.vercel.app/cadastro) |
+| RF-002 — Login do cliente | [documento](./docs/requisitos/RF-02-login-cliente.md) | [/login](https://weblue-rho.vercel.app/login) |
+| RF-003 — Recuperação de senha | [documento](./docs/requisitos/RF-003-recuperacao-senha.md) | |
+| RF-004 — Home e vitrine de produtos | [documento](./docs/requisitos/RF-004-home-vitrine-produtos.md) | [/home](https://weblue-rho.vercel.app/home) |
+| RF-006 — Carrinho e checkout | [documento](./docs/requisitos/RF-006-carrinho-checkout.md) | [/carrinho](https://weblue-rho.vercel.app/carrinho) |
+| RF-007 — Cupons de desconto | [documento](./docs/requisitos/RF-007-cupons-desconto.md) | [/cupons](https://weblue-rho.vercel.app/cupons) |
+| RF-008 — Vale-presente | [documento](./docs/requisitos/RF-008-vale-presente.md) | [/vale-compras](https://weblue-rho.vercel.app/vale-compras) |
+| RF-FINAL01 — Avaliações de produtos | [documento](./docs/requisitos/RF-FINAL01-avaliacoes-produtos.md) | [/avaliacoes](https://weblue-rho.vercel.app/avaliacoes) |
+| RF-FINAL02 — Favoritos | [documento](./docs/requisitos/RF-FINAL02-favoritos.md) | [/favoritos](https://weblue-rho.vercel.app/favoritos) |
+
+API: [swagger.json](./docs/api/swagger.json).
 
 ## Funcionalidades
 
@@ -15,7 +31,11 @@ O repositório reúne uma aplicação web com frontend em HTML, CSS e JavaScript
 - Catálogo público de produtos ativos.
 - Carrinho persistido no navegador e checkout para clientes autenticados.
 - Criação de pedidos, registro de itens e atualização transacional do estoque.
-- Histórico de pedidos acessível somente pela conta autenticada.
+- Histórico de pedidos acessível somente pela conta autenticada, com alteração de endereço e cancelamento (RF-006).
+- Cupons de desconto no carrinho e no checkout (RF-007).
+- Vale-presente: compra, geração automática em compras acima de R$ 299,90 e uso como pagamento (RF-008).
+- Avaliações de produtos com nota de 1 a 5 e comentário (RF-FINAL01).
+- Lista de favoritos com observação (RF-FINAL02).
 - Cadastro com validação de nome, e-mail, CPF, telefone, senha e aceite dos termos.
 - Login, perfil, atualização de dados e logout com tokens JWT.
 - Limitação de tentativas e revogação de tokens persistidas no MySQL e compartilhadas entre instâncias.
@@ -35,7 +55,7 @@ O repositório reúne uma aplicação web com frontend em HTML, CSS e JavaScript
 - **Banco de dados:** MySQL com PyMySQL (padrão local) ou PostgreSQL/Neon com psycopg, quando `DATABASE_URL` estiver definida.
 - **Autenticação:** JWT e hashes de senha com pwdlib/Argon2.
 - **Frontend:** HTML, CSS e JavaScript sem framework.
-- **Deploy configurado:** Railway, via [railway.json](./railway.json).
+- **Deploy:** Vercel com Neon (produção atual); há também configuração para Railway em [railway.json](./railway.json).
 - **Testes:** pytest, FastAPI TestClient e SQLite em memória.
 
 ## Requisitos
