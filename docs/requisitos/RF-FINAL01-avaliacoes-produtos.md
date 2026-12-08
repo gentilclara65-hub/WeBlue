@@ -200,14 +200,18 @@ POST /api/avaliacoes
 | Update | **Editar**, mudar nota ou comentário e **Salvar alterações** | `PUT` | `/api/avaliacoes/{id}` | `200` (`401`, `404`, `422`) |
 | Delete | **Excluir** e **Sim, excluir** | `DELETE` | `/api/avaliacoes/{id}` | `204` (`401`, `404`) |
 
-**Roteiro de teste para o professor:**
-1. Acessar https://weblue-rho.vercel.app/cadastro, criar uma conta de cliente e entrar.
-2. Abrir `/avaliacoes`, escolher um produto, marcar a nota e **Enviar avaliação** (Create). Conferir a linha na tabela `avaliacoes` no Neon.
-3. Recarregar a página: a avaliação continua na lista (Read e persistência).
-4. Clicar em **Editar**, mudar a nota e salvar (Update). Conferir o novo valor no banco.
-5. Clicar em **Excluir** e confirmar (Delete). Conferir que a linha sumiu do banco.
-6. Abrir `/api/avaliacoes/produto/{id}` para ver a lista pública e a média.
 
+### Roteiro de teste para o professor — RF-FINAL01
+
+1. Acesse a página de [Avaliações de Produtos](https://weblue-rho.vercel.app/avaliacoes).
+2. Na página de avaliações, clique na opção de entrar ou criar uma conta.
+3. Faça o cadastro de uma nova conta ou entre utilizando uma conta já existente.
+4. Após realizar o login, volte para a página de [Avaliações de Produtos](https://weblue-rho.vercel.app/avaliacoes).
+5. Atualize a página para carregar as informações da conta e habilitar as funcionalidades de avaliação.
+6. Escolha um produto disponível na página e realize uma avaliação, informando a nota e, se desejar, um comentário.
+7. Envie a avaliação e verifique se ela aparece corretamente na página.
+8. Atualize a página novamente e confira se a avaliação continua aparecendo, confirmando que os dados foram salvos.
+9. Teste também a edição e a exclusão da própria avaliação, verificando se as alterações são aplicadas corretamente.
 **Documentação da API (obrigatória):** `docs/api/swagger.json` (OpenAPI 3.0, tag **Avaliações**), válido no editor https://editor.swagger.io.
 
 ---
