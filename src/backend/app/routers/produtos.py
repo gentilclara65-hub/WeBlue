@@ -1014,11 +1014,16 @@ async def enviar_imagem_produto(
 
     except OSError:
 
+        # Em hospedagens serverless (ex.: Vercel) o disco é somente
+        # leitura: o arquivo não pode ser gravado. O produto não é
+        # alterado; o administrador deve informar o link da imagem
+        # no campo imagem_url (PUT /api/produtos/{id}).
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=(
-                "Não foi possível salvar "
-                "a imagem do produto."
+                "Este servidor não permite salvar arquivos. "
+                "Informe o link da imagem no campo imagem_url "
+                "do produto."
             )
         )
 
