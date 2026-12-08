@@ -12,6 +12,8 @@ from app.models.rate_limit_window import RateLimitWindow
 from app.models.token_recuperacao_senha import TokenRecuperacaoSenha
 from app.models.token_revogado import TokenRevogado
 from app.models.vale_presente import ValePresente
+from app.models.avaliacao import Avaliacao
+from app.models.favorito import Favorito
 
 
 target_metadata = Base.metadata
