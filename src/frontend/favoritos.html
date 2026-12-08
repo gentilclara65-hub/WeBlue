@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Meus favoritos | WeBlue</title>
+
+    <link rel="stylesheet" href="/css/rf-final.css">
+    <script src="/js/favoritos.js" defer></script>
+</head>
+
+<body>
+
+    <header class="cabecalho">
+        <a href="/home" class="logo">We<span>Blue</span></a>
+
+        <nav>
+            <a href="/home">Início</a>
+            <a href="/favoritos" class="ativo">Favoritos</a>
+            <a href="/avaliacoes">Avaliações</a>
+            <a href="/pedidos">Meus pedidos</a>
+            <a href="/carrinho">Meu carrinho</a>
+        </nav>
+    </header>
+
+    <main class="conteudo">
+
+        <section class="titulo-pagina">
+            <h1>Meus favoritos</h1>
+            <p>
+                Guarde os produtos que você quer comprar depois. Escreva uma
+                observação para lembrar por que gostou e remova da lista quando
+                não precisar mais.
+            </p>
+        </section>
+
+        <div id="pedirLogin" class="cartao pedir-login" hidden>
+            <p>Entre na sua conta para guardar seus favoritos.</p>
+            <p><a href="/login" id="linkLogin">Entrar na minha conta</a></p>
+        </div>
+
+        <section class="grade" id="areaPrincipal">
+
+            <div class="cartao">
+                <h2 id="tituloFormulario">Adicionar aos favoritos</h2>
+
+                <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
+
+                <form id="formFavorito" novalidate>
+                    <input type="hidden" id="favoritoId">
+
+                    <div class="campo" id="blocoProduto">
+                        <label for="produto_id">Produto *</label>
+                        <select id="produto_id" name="produto_id" required>
+                            <option value="">Carregando produtos...</option>
+                        </select>
+                        <p class="erro-campo" id="erro-produto_id"></p>
+                    </div>
+
+                    <div class="campo">
+                        <label for="observacao">Observação (opcional)</label>
+                        <input type="text" id="observacao" name="observacao" maxlength="200"
+                               placeholder="Ex.: Comprar no próximo mês">
+                        <p class="contador" id="contadorObservacao">0/200</p>
+                        <p class="erro-campo" id="erro-observacao"></p>
+                    </div>
+
+                    <div class="acoes">
+                        <button type="submit" id="btnSalvar" class="botao">Adicionar aos favoritos</button>
+                        <button type="button" id="btnCancelarEdicao" class="botao secundario" hidden>Cancelar edição</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="cartao">
+                <h2>Minha lista</h2>
+                <p id="estadoLista" class="estado">Carregando seus favoritos...</p>
+                <div id="lista" class="lista"></div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer>
+        <p>© WeBlue — Todos os direitos reservados.</p>
+    </footer>
+
+</body>
+</html>

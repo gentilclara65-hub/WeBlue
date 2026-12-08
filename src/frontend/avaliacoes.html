@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Minhas avaliações | WeBlue</title>
+
+    <link rel="stylesheet" href="/css/rf-final.css">
+    <script src="/js/avaliacoes.js" defer></script>
+</head>
+
+<body>
+
+    <header class="cabecalho">
+        <a href="/home" class="logo">We<span>Blue</span></a>
+
+        <nav>
+            <a href="/home">Início</a>
+            <a href="/favoritos">Favoritos</a>
+            <a href="/avaliacoes" class="ativo">Avaliações</a>
+            <a href="/pedidos">Meus pedidos</a>
+            <a href="/carrinho">Meu carrinho</a>
+        </nav>
+    </header>
+
+    <main class="conteudo">
+
+        <section class="titulo-pagina">
+            <h1>Minhas avaliações</h1>
+            <p>
+                Conte o que você achou dos produtos da WeBlue. Dê uma nota de
+                1 a 5 e, se quiser, deixe um comentário. Você pode editar ou
+                excluir sua avaliação quando quiser.
+            </p>
+        </section>
+
+        <div id="pedirLogin" class="cartao pedir-login" hidden>
+            <p>Entre na sua conta para avaliar produtos.</p>
+            <p><a href="/login" id="linkLogin">Entrar na minha conta</a></p>
+        </div>
+
+        <section class="grade" id="areaPrincipal">
+
+            <div class="cartao">
+                <h2 id="tituloFormulario">Avaliar um produto</h2>
+
+                <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
+
+                <form id="formAvaliacao" novalidate>
+                    <input type="hidden" id="avaliacaoId">
+
+                    <div class="campo" id="blocoProduto">
+                        <label for="produto_id">Produto *</label>
+                        <select id="produto_id" name="produto_id" required>
+                            <option value="">Carregando produtos...</option>
+                        </select>
+                        <p class="erro-campo" id="erro-produto_id"></p>
+                    </div>
+
+                    <fieldset class="campo" id="blocoNota">
+                        <legend>Nota *</legend>
+                        <div class="estrelas-escolha">
+                            <label><input type="radio" name="nota" value="1"> 1 ★</label>
+                            <label><input type="radio" name="nota" value="2"> 2 ★</label>
+                            <label><input type="radio" name="nota" value="3"> 3 ★</label>
+                            <label><input type="radio" name="nota" value="4"> 4 ★</label>
+                            <label><input type="radio" name="nota" value="5"> 5 ★</label>
+                        </div>
+                        <p class="erro-campo" id="erro-nota"></p>
+                    </fieldset>
+
+                    <div class="campo">
+                        <label for="comentario">Comentário (opcional)</label>
+                        <textarea id="comentario" name="comentario" maxlength="500" rows="4"
+                                  placeholder="Ex.: Textura leve e cheiro delicado."></textarea>
+                        <p class="contador" id="contadorComentario">0/500</p>
+                        <p class="erro-campo" id="erro-comentario"></p>
+                    </div>
+
+                    <div class="acoes">
+                        <button type="submit" id="btnSalvar" class="botao">Enviar avaliação</button>
+                        <button type="button" id="btnCancelarEdicao" class="botao secundario" hidden>Cancelar edição</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="cartao">
+                <h2>Minhas avaliações</h2>
+                <p id="estadoLista" class="estado">Carregando suas avaliações...</p>
+                <div id="lista" class="lista"></div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer>
+        <p>© WeBlue — Todos os direitos reservados.</p>
+    </footer>
+
+</body>
+</html>
