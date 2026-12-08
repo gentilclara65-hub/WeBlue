@@ -122,7 +122,7 @@ function exibirProduto(produto) {
 
     imagemProduto.onerror = function () {
         this.onerror = null;
-        this.removeAttribute("src");
+        this.src = "/img/produto-sem-imagem.png";
         this.alt = "Imagem não disponível";
     };
 

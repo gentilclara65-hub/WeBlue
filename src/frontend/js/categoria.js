@@ -315,12 +315,13 @@ function criarCardProduto(produto) {
     const imagemProduto = document.createElement("img");
 
     imagemProduto.className = "imagem-produto";
-    imagemProduto.src = imagem || "/imagens/produto-sem-imagem.png";
+    imagemProduto.src = imagem || "/img/produto-sem-imagem.png";
     imagemProduto.alt = nome;
     imagemProduto.loading = "lazy";
 
     imagemProduto.onerror = () => {
-        imagemProduto.style.display = "none";
+        imagemProduto.onerror = null;
+        imagemProduto.src = "/img/produto-sem-imagem.png";
     };
 
     const linkImagem = document.createElement("a");
