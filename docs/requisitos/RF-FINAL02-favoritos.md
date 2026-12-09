@@ -210,7 +210,7 @@ POST /api/favoritos
 7. Recarregar a página e verificar se o produto continua na lista de favoritos (Read e persistência).
 8. Clicar em **Editar observação**, alterar o texto e salvar (Update). Conferir se o novo valor foi atualizado no banco de dados.
 9. Clicar em **Remover** e confirmar a exclusão (Delete). Conferir se o registro foi removido do banco de dados.
-10. Tentar adicionar o mesmo produto aos favoritos novamente. Verificar se a tela apresenta uma mensagem de erro em português, informando que o produto já está nos favoritos.
+10. Adicionar um produto aos favoritos e tentar adicionar o mesmo produto outra vez. Verificar se a tela apresenta uma mensagem de erro em português, informando que o produto já está nos favoritos.
 **Documentação da API (obrigatória):** `docs/api/swagger.json` (OpenAPI 3.0, tag **Favoritos**), válido no editor https://editor.swagger.io.
 
 ---
